@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  
+  <link rel="icon" type="image/png" href="BWpanariello OK.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=no">
+  <title>Panariel</title>
+  <link href="Style.css" rel="stylesheet" type="text/css" />
+  <link href="https://fonts.googleapis.com/css2?family=Amatic+SC&family=Just+Another+Hand&display=swap" rel="stylesheet">
+</head>
+<body class="scrollable">
+  <div id="welcomePage" class="center-container hidden">
+    <h1 class="header">Shake Panariel</h1>
+    <div class="welcome-content">
+      <img id="welcomeImage" src="BWpanariello OK.png" alt="Welcome Image" onclick="startExploring()">
+    </div>
+    <button onclick="startExploring()" style="display: none;">Start Exploring</button>
+  </div>
+
+  <div id="contentPage" class="hidden">
+    <h1 class="header">Panariel</h1>
+    <div class="center-container">
+      <img id="image" src="BWpanariello OK.png" onclick="shakeImage()" alt="Shaking Image" style="display: block; margin: 0 auto;">
+    </div>
+
+    <div class="container">
+      <div class="centered-object">
+        <div id="elementContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="Panariel.js"></script>
+ 
+</body>
+</html>
