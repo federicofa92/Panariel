@@ -21,7 +21,7 @@
     font-family: 'Courier New', Courier, monospace;
     background: var(--paper);
     color: var(--ink);
-    max-width: 860px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 24px 16px 80px;
   }
@@ -96,6 +96,7 @@
   .status.ok { color: #2e7d32; }
 
   #loginScreen, #panel { display: none; }
+  #loginScreen, #tab-new { max-width: 640px; }
 
   /* Tabs */
   .tabs {
@@ -189,6 +190,13 @@
   .btn-group { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
   .btn-group button { margin-top: 0; padding: 6px 10px; font-size: 11px; }
 
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+  .table-scroll table.data-table { margin-bottom: 0; }
+
   table.data-table {
     width: 100%;
     border-collapse: collapse;
@@ -209,6 +217,18 @@
   }
   table.data-table tr.total-row td { font-weight: bold; border-top: 2px solid var(--line); }
   table.data-table tr.smorfia-ok { background: #f2f8f2; }
+
+  .data-table input.inline-edit {
+    padding: 4px 6px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+  }
+  .data-table input.inline-edit:focus { border-color: var(--line); }
+  .data-table input.name-field { width: 100%; min-width: 420px; }
+  .data-table td.db-actions { white-space: nowrap; }
+  .data-table td.db-actions button { margin: 0 0 0 4px; padding: 4px 8px; font-size: 11px; }
+
+  #dbSearch, #smorfiaSearch { margin-bottom: 12px; }
 
   .small-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
 </style>
@@ -235,9 +255,10 @@
 
     <nav class="tabs">
       <button class="tab-btn active" data-tab="new">Nuovo elemento</button>
-      <button class="tab-btn" data-tab="broken">Elementi</button>
       <button class="tab-btn" data-tab="database">Database</button>
       <button class="tab-btn" data-tab="smorfia">Smorfia</button>
+      <button class="tab-btn" data-tab="broken">Diagnostica</button>
+      <button class="tab-btn" data-tab="log">Log</button>
     </nav>
 
     <!-- ============ TAB: NUOVO ELEMENTO ============ -->
@@ -247,7 +268,7 @@
         <button class="secondary" id="cancelEditBtn" style="margin-top:6px;">Annulla modifica</button>
       </div>
 
-      <label for="typeSelect">Tipo</label>
+      <label for="typeSelect">Categoria</label>
       <select id="typeSelect">
         <option value="text">Testo</option>
         <option value="video">Video (YouTube)</option>
@@ -255,17 +276,13 @@
         <option value="playlist">Playlist Spotify</option>
         <option value="spotify-song">Canzone Spotify</option>
         <option value="streetview">Street View</option>
-        <option value="text-video">Testo + Video</option>
-        <option value="text-image">Testo + Immagine</option>
-        <option value="text-playlist">Testo + Playlist</option>
-        <option value="text-spotify-song">Testo + Canzone</option>
-        <option value="text-streetview">Testo + Street View</option>
       </select>
 
       <div id="fieldsContainer">
         <div class="field-group" data-group="text">
-          <label for="fieldText">Testo (vai a capo con Invio, normalmente)</label>
+          <label for="fieldText" id="fieldTextLabel">Testo</label>
           <textarea id="fieldText"></textarea>
+          <p class="hint" id="fieldTextHint">Vai a capo con Invio, normalmente.</p>
         </div>
 
         <div class="field-group" data-group="video">
@@ -326,32 +343,77 @@
         </label>
       </div>
       <p class="hint" id="scanStatus"></p>
-      <h2>Elementi (<span id="countLabel">0</span>)</h2>
+      <h2>Diagnostica (<span id="countLabel">0</span>)</h2>
       <ul class="element-list" id="elementList"></ul>
     </section>
 
     <!-- ============ TAB: DATABASE ============ -->
     <section id="tab-database" class="tab-panel">
       <h2>Riepilogo per tipologia</h2>
-      <table class="data-table" id="pivotTable">
-        <thead><tr><th>Categoria</th><th>Conteggio</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="data-table" id="pivotTable">
+          <thead><tr><th>Categoria</th><th>Conteggio</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
 
       <h2>Tutti gli elementi</h2>
-      <table class="data-table" id="databaseTable">
-        <thead><tr><th>Id</th><th>Nome</th><th>Tipo</th><th>Categoria</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <p class="hint">Clicca su "Nome" o "Smorfia Nº" per modificarli direttamente qui — utile per riempire a mano gli elementi vecchi.</p>
+      <input type="text" id="dbSearch" placeholder="Cerca per nome, tipo, categoria o id...">
+      <div class="table-scroll">
+        <table class="data-table" id="databaseTable">
+          <thead><tr><th>Id</th><th>Nome</th><th>Tipo</th><th>Categoria</th><th>Smorfia Nº</th><th>Caricato il</th><th>Azioni</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- ============ TAB: SMORFIA ============ -->
     <section id="tab-smorfia" class="tab-panel">
-      <p class="hint">La colonna "Ok" si aggiorna da sola in base agli elementi collegati (campo "Elemento Smorfia" nel form).</p>
-      <table class="data-table" id="smorfiaTable">
-        <thead><tr><th>Nº</th><th>Italiano</th><th>Napoletano</th><th>Ok</th><th>Elemento collegato</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <p class="hint">La colonna "Ok" si aggiorna da sola in base agli elementi collegati (campo "Elemento Smorfia" nel form, oppure la colonna "Smorfia Nº" modificabile nel tab Database).</p>
+      <input type="text" id="smorfiaSearch" placeholder="Cerca per numero, italiano o napoletano...">
+      <div class="table-scroll">
+        <table class="data-table" id="smorfiaTable">
+          <thead><tr><th>Nº</th><th>Italiano</th><th>Napoletano</th><th>Ok</th><th>Elemento collegato</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ TAB: LOG ============ -->
+    <section id="tab-log" class="tab-panel">
+      <h2>Conta elementi in un periodo</h2>
+      <div class="row">
+        <div style="flex:1;">
+          <label for="logFrom">Da</label>
+          <input type="date" id="logFrom">
+        </div>
+        <div style="flex:1;">
+          <label for="logTo">A</label>
+          <input type="date" id="logTo">
+        </div>
+      </div>
+      <button class="secondary" id="logCountBtn">Conta nel periodo</button>
+      <p class="status" id="logRangeResult"></p>
+
+      <div class="row">
+        <h2 style="margin:0; border:none; padding:0;">Elementi per periodo</h2>
+        <div>
+          <label for="logGroupBy" style="margin:0;">Raggruppa per</label>
+          <select id="logGroupBy">
+            <option value="day">Giorno</option>
+            <option value="week">Settimana</option>
+            <option value="month">Mese</option>
+            <option value="year">Anno</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="logTable">
+          <thead><tr><th id="logTableHeader">Giorno</th><th>Elementi caricati</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
   </div>
@@ -995,32 +1057,48 @@
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'database') renderDatabaseTab();
       if (btn.dataset.tab === 'smorfia') renderSmorfiaTab();
+      if (btn.dataset.tab === 'log') renderLogTab();
     });
   });
 
   // ---------- Form: mostra i campi giusti in base al tipo ----------
 
-  const TYPE_GROUPS = {
+  const CATEGORY_GROUPS = {
     'text': ['text'],
-    'video': ['video'],
-    'image': ['image'],
-    'playlist': ['playlist'],
-    'spotify-song': ['spotify-song'],
-    'streetview': ['streetview'],
-    'text-video': ['text', 'video'],
-    'text-image': ['text', 'image'],
-    'text-playlist': ['text', 'playlist'],
-    'text-spotify-song': ['text', 'spotify-song'],
-    'text-streetview': ['text', 'streetview'],
+    'video': ['text', 'video'],
+    'image': ['text', 'image'],
+    'playlist': ['text', 'playlist'],
+    'spotify-song': ['text', 'spotify-song'],
+    'streetview': ['text', 'streetview'],
   };
 
   const typeSelect = document.getElementById('typeSelect');
 
+  function categoryFromType(type) {
+    if (type === 'text') return 'text';
+    return type.startsWith('text-') ? type.slice(5) : type;
+  }
+
+  function computeType(category, hasText) {
+    return category === 'text' ? 'text' : (hasText ? `text-${category}` : category);
+  }
+
   function updateFieldVisibility() {
-    const groups = TYPE_GROUPS[typeSelect.value];
+    const category = typeSelect.value;
+    const groups = CATEGORY_GROUPS[category];
     document.querySelectorAll('.field-group').forEach((el) => {
       el.classList.toggle('active', groups.includes(el.dataset.group));
     });
+
+    const label = document.getElementById('fieldTextLabel');
+    const hint = document.getElementById('fieldTextHint');
+    if (category === 'text') {
+      label.textContent = 'Testo';
+      hint.textContent = 'Vai a capo con Invio, normalmente.';
+    } else {
+      label.textContent = 'Testo (opzionale)';
+      hint.textContent = 'Lascialo vuoto se questo elemento non ha testo abbinato — se lo compili, il tipo diventerà automaticamente "testo + ..." dietro le quinte.';
+    }
   }
   typeSelect.addEventListener('change', updateFieldVisibility);
   updateFieldVisibility();
@@ -1113,7 +1191,7 @@
   // ---------- Salvataggio (nuovo o modifica) ----------
 
   document.getElementById('addBtn').addEventListener('click', async () => {
-    const type = typeSelect.value;
+    const category = typeSelect.value;
     const addBtn = document.getElementById('addBtn');
     addBtn.disabled = true;
     addStatus.className = 'status';
@@ -1133,6 +1211,10 @@
       }
 
       const textRaw = document.getElementById('fieldText').value;
+      const hasText = textRaw.trim().length > 0;
+      if (category === 'text' && !hasText) throw new Error('Il testo è obbligatorio per la categoria Testo.');
+
+      const type = computeType(category, hasText);
       const textVal = textToStorage(textRaw.trim());
       let content;
 
@@ -1262,7 +1344,7 @@
     document.getElementById('editingId').textContent = el.id;
     document.getElementById('addBtn').textContent = 'Salva modifiche';
 
-    typeSelect.value = el.type;
+    typeSelect.value = categoryFromType(el.type);
     updateFieldVisibility();
 
     document.getElementById('fieldContentName').value = el.content_name || '';
@@ -1403,7 +1485,9 @@
     if (!confirm('Eliminare questo elemento definitivamente?')) return;
     const { error } = await sb.from('elements').delete().eq('id', id);
     if (error) { alert('Errore durante l\'eliminazione: ' + error.message); return; }
-    refreshList();
+    await refreshList();
+    renderDatabaseTab();
+    renderSmorfiaTab();
   }
 
   async function toggleBroken(id, broken) {
@@ -1479,9 +1563,27 @@
 
   // ---------- Tab Database ----------
 
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('it-IT', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  }
+
+  async function saveInlineField(id, field, value) {
+    const payload = {};
+    payload[field] = value;
+    const { error } = await sb.from('elements').update(payload).eq('id', id);
+    if (error) {
+      alert('Errore nel salvataggio: ' + error.message);
+      return false;
+    }
+    const row = currentRows.find((r) => r.id === id);
+    if (row) row[field] = value;
+    return true;
+  }
+
   function renderDatabaseTab() {
     const pivotBody = document.querySelector('#pivotTable tbody');
-    const dbBody = document.querySelector('#databaseTable tbody');
 
     const counts = {};
     currentRows.forEach((el) => {
@@ -1493,20 +1595,88 @@
     pivotBody.innerHTML = sortedCats.map((cat) => `<tr><td>${cat}</td><td>${counts[cat]}</td></tr>`).join('') +
       `<tr class="total-row"><td>Totale complessivo</td><td>${currentRows.length}</td></tr>`;
 
-    const sortedRows = [...currentRows].sort((a, b) => a.id - b.id);
-    dbBody.innerHTML = sortedRows.map((el) => `
+    renderDatabaseRows();
+  }
+
+  function renderDatabaseRows() {
+    const dbBody = document.querySelector('#databaseTable tbody');
+    const query = document.getElementById('dbSearch').value.trim().toLowerCase();
+
+    let rows = [...currentRows].sort((a, b) => a.id - b.id);
+
+    if (query) {
+      rows = rows.filter((el) => {
+        const cat = (TYPE_TO_CATEGORY[el.type] || '').toLowerCase();
+        return (
+          String(el.id).includes(query) ||
+          (el.content_name || '').toLowerCase().includes(query) ||
+          el.type.toLowerCase().includes(query) ||
+          cat.includes(query)
+        );
+      });
+    }
+
+    dbBody.innerHTML = rows.map((el) => `
       <tr>
         <td>${el.id}</td>
-        <td>${escapeHtml(el.content_name || '(senza nome)')}</td>
+        <td><input type="text" class="inline-edit name-field" data-id="${el.id}" data-field="content_name" value="${escapeHtmlAttr(el.content_name || '')}" placeholder="(senza nome)"></td>
         <td>${el.type}</td>
         <td>${TYPE_TO_CATEGORY[el.type] || ''}</td>
+        <td><input type="number" min="1" max="90" class="inline-edit" data-id="${el.id}" data-field="smorfia_number" value="${el.smorfia_number || ''}" style="width:70px;"></td>
+        <td>${formatDate(el.created_at)}</td>
+        <td class="db-actions">
+          <button class="secondary db-edit-btn" data-id="${el.id}">Modifica</button>
+          <button class="secondary db-delete-btn" data-id="${el.id}">Elimina</button>
+        </td>
       </tr>
     `).join('');
+
+    dbBody.querySelectorAll('.db-edit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id, 10);
+        const el = currentRows.find((r) => r.id === id);
+        if (el) enterEditMode(el);
+      });
+    });
+
+    dbBody.querySelectorAll('.db-delete-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id, 10);
+        deleteElement(id);
+      });
+    });
+
+    dbBody.querySelectorAll('.inline-edit').forEach((input) => {
+      input.addEventListener('change', async (e) => {
+        const id = parseInt(e.target.dataset.id, 10);
+        const field = e.target.dataset.field;
+        let value = e.target.value.trim();
+        if (field === 'smorfia_number') {
+          value = value === '' ? null : parseInt(value, 10);
+          if (value !== null && (value < 1 || value > 90)) {
+            alert('Il numero Smorfia deve essere tra 1 e 90.');
+            renderDatabaseRows();
+            return;
+          }
+        }
+        e.target.style.opacity = '0.5';
+        const ok = await saveInlineField(id, field, value);
+        e.target.style.opacity = '1';
+        if (ok && field === 'smorfia_number') renderSmorfiaTab();
+      });
+    });
+  }
+
+  document.getElementById('dbSearch').addEventListener('input', renderDatabaseRows);
+
+  function escapeHtmlAttr(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   // ---------- Tab Smorfia ----------
 
   function renderSmorfiaTab() {
+    const query = document.getElementById('smorfiaSearch').value.trim().toLowerCase();
     const body = document.querySelector('#smorfiaTable tbody');
     const linked = {};
     currentRows.forEach((el) => {
@@ -1516,7 +1686,16 @@
       }
     });
 
-    body.innerHTML = SMORFIA.map((s) => {
+    let list = SMORFIA;
+    if (query) {
+      list = SMORFIA.filter((s) =>
+        String(s.numero).includes(query) ||
+        s.italiano.toLowerCase().includes(query) ||
+        s.napoletano.toLowerCase().includes(query)
+      );
+    }
+
+    body.innerHTML = list.map((s) => {
       const matches = linked[s.numero] || [];
       const ok = matches.length > 0;
       const linkedLabel = matches.map((el) => `#${el.id} ${escapeHtml(el.content_name || '')}`).join(', ');
@@ -1531,6 +1710,84 @@
       `;
     }).join('');
   }
+
+  document.getElementById('smorfiaSearch').addEventListener('input', renderSmorfiaTab);
+
+  // ---------- Tab Log ----------
+
+  function getISOWeekKey(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = (date.getUTCDay() + 6) % 7;
+    date.setUTCDate(date.getUTCDate() - dayNum + 3);
+    const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+    const week = 1 + Math.round(((date - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+    return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+  }
+
+  function groupKeyForDate(iso, granularity) {
+    const day = iso.slice(0, 10);
+    if (granularity === 'day') return day;
+    if (granularity === 'month') return iso.slice(0, 7);
+    if (granularity === 'year') return iso.slice(0, 4);
+    if (granularity === 'week') return getISOWeekKey(day);
+    return day;
+  }
+
+  function formatGroupLabel(key, granularity) {
+    if (granularity === 'day') return formatDate(key);
+    if (granularity === 'month') {
+      const [y, m] = key.split('-');
+      return new Date(y, m - 1, 1).toLocaleDateString('it-IT', { year: 'numeric', month: 'long' });
+    }
+    if (granularity === 'year') return key;
+    return key; // settimana: mostro direttamente "2026-W03"
+  }
+
+  const GROUP_LABELS = { day: 'Giorno', week: 'Settimana', month: 'Mese', year: 'Anno' };
+
+  function renderLogTab() {
+    const tbody = document.querySelector('#logTable tbody');
+    const granularity = document.getElementById('logGroupBy').value;
+    document.getElementById('logTableHeader').textContent = GROUP_LABELS[granularity];
+
+    const perGroup = {};
+    currentRows.forEach((el) => {
+      if (!el.created_at) return;
+      const key = groupKeyForDate(el.created_at, granularity);
+      perGroup[key] = (perGroup[key] || 0) + 1;
+    });
+
+    const keys = Object.keys(perGroup).sort((a, b) => (a < b ? 1 : -1));
+    tbody.innerHTML = keys.map((key) => `
+      <tr><td>${formatGroupLabel(key, granularity)}</td><td>${perGroup[key]}</td></tr>
+    `).join('') || '<tr><td colspan="2" class="hint">Nessun dato.</td></tr>';
+  }
+
+  document.getElementById('logGroupBy').addEventListener('change', renderLogTab);
+
+  document.getElementById('logCountBtn').addEventListener('click', () => {
+    const from = document.getElementById('logFrom').value;
+    const to = document.getElementById('logTo').value;
+    const result = document.getElementById('logRangeResult');
+
+    if (!from && !to) {
+      result.textContent = 'Scegli almeno una data.';
+      result.className = 'status error';
+      return;
+    }
+
+    const count = currentRows.filter((el) => {
+      if (!el.created_at) return false;
+      const day = el.created_at.slice(0, 10);
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+      return true;
+    }).length;
+
+    result.textContent = `${count} elemento/i caricati nel periodo selezionato.`;
+    result.className = 'status ok';
+  });
 
   checkSession();
 </script>
