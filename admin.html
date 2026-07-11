@@ -21,7 +21,7 @@
     font-family: 'Courier New', Courier, monospace;
     background: var(--paper);
     color: var(--ink);
-    max-width: 720px;
+    max-width: 860px;
     margin: 0 auto;
     padding: 24px 16px 80px;
   }
@@ -30,7 +30,7 @@
     font-family: 'Amatic SC', 'Courier New', sans-serif;
     font-size: 64px;
     text-align: center;
-    margin: 8px 0 32px;
+    margin: 8px 0 24px;
   }
 
   h2 {
@@ -39,7 +39,7 @@
     letter-spacing: 0.08em;
     border-bottom: 2px solid var(--line);
     padding-bottom: 8px;
-    margin: 40px 0 16px;
+    margin: 32px 0 16px;
   }
 
   label {
@@ -54,6 +54,7 @@
   input[type="text"],
   input[type="email"],
   input[type="password"],
+  input[type="number"],
   input[type="file"],
   textarea,
   select {
@@ -88,17 +89,42 @@
   button.secondary:hover { background: #eee; color: var(--ink); border-color: var(--line); }
   button:disabled { opacity: 0.5; cursor: default; }
 
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-  .status {
-    font-size: 13px;
-    margin-top: 10px;
-    min-height: 18px;
-  }
+  .status { font-size: 13px; margin-top: 10px; min-height: 18px; }
   .status.error { color: var(--accent); }
   .status.ok { color: #2e7d32; }
 
   #loginScreen, #panel { display: none; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin: 24px 0 0;
+    border-bottom: 2px solid var(--line);
+  }
+  .tab-btn {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1.5px solid var(--line);
+    border-bottom: none;
+    font-size: 12px;
+    padding: 8px 14px;
+  }
+  .tab-btn.active { background: var(--ink); color: var(--paper); }
+  .tab-panel { display: none; padding-top: 8px; }
+  .tab-panel.active { display: block; }
+
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .field-group { display: none; }
+  .field-group.active { display: block; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { margin: 0; }
 
   .element-list { list-style: none; margin: 0; padding: 0; }
 
@@ -113,6 +139,12 @@
 
   .element-meta { flex: 1; min-width: 0; }
 
+  .element-id {
+    font-size: 11px;
+    color: var(--muted);
+    margin-right: 6px;
+  }
+
   .element-type {
     display: inline-block;
     font-size: 11px;
@@ -123,6 +155,20 @@
     margin-bottom: 4px;
   }
 
+  .status-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    margin: 0 0 4px 6px;
+  }
+  .status-badge.status-broken { color: var(--accent); border: 1px solid var(--accent); }
+  .status-badge.status-ok { color: #2e7d32; border: 1px solid #2e7d32; }
+
+  .element-name {
+    font-weight: bold;
+    font-size: 14px;
+  }
+
   .element-preview {
     font-size: 13px;
     color: var(--muted);
@@ -130,6 +176,7 @@
     text-overflow: ellipsis;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
@@ -139,17 +186,31 @@
     margin-top: 4px;
   }
 
-  .delete-btn {
-    margin-top: 0;
-    padding: 6px 10px;
-    font-size: 11px;
-    flex-shrink: 0;
+  .btn-group { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .btn-group button { margin-top: 0; padding: 6px 10px; font-size: 11px; }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 16px;
   }
+  table.data-table th, table.data-table td {
+    border: 1px solid #ddd;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.data-table th {
+    background: #f4f4f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  table.data-table tr.total-row td { font-weight: bold; border-top: 2px solid var(--line); }
+  table.data-table tr.smorfia-ok { background: #f2f8f2; }
 
-  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-  .field-group { display: none; }
-  .field-group.active { display: block; }
+  .small-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -172,64 +233,127 @@
       <button class="secondary" id="logoutBtn">Esci</button>
     </div>
 
-    <h2>Nuovo elemento</h2>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="new">Nuovo elemento</button>
+      <button class="tab-btn" data-tab="broken">Elementi</button>
+      <button class="tab-btn" data-tab="database">Database</button>
+      <button class="tab-btn" data-tab="smorfia">Smorfia</button>
+    </nav>
 
-    <label for="typeSelect">Tipo</label>
-    <select id="typeSelect">
-      <option value="text">Testo</option>
-      <option value="video">Video (YouTube)</option>
-      <option value="image">Immagine</option>
-      <option value="playlist">Playlist Spotify</option>
-      <option value="spotify-song">Canzone Spotify</option>
-      <option value="streetview">Street View</option>
-      <option value="text-video">Testo + Video</option>
-      <option value="text-image">Testo + Immagine</option>
-      <option value="text-playlist">Testo + Playlist</option>
-      <option value="text-spotify-song">Testo + Canzone</option>
-      <option value="text-streetview">Testo + Street View</option>
-    </select>
-
-    <div id="fieldsContainer">
-      <!-- Testo (usato da text, text-video, text-image, text-playlist, text-spotify-song, text-streetview) -->
-      <div class="field-group" data-group="text">
-        <label for="fieldText">Testo (puoi usare &lt;br&gt; per andare a capo)</label>
-        <textarea id="fieldText"></textarea>
+    <!-- ============ TAB: NUOVO ELEMENTO ============ -->
+    <section id="tab-new" class="tab-panel active">
+      <div id="editingNotice" class="status" style="display:none; color: var(--accent);">
+        Stai modificando l'elemento #<span id="editingId"></span>.
+        <button class="secondary" id="cancelEditBtn" style="margin-top:6px;">Annulla modifica</button>
       </div>
 
-      <div class="field-group" data-group="video">
-        <label for="fieldVideo">Link YouTube (video o embed)</label>
-        <input type="text" id="fieldVideo" placeholder="https://www.youtube.com/watch?v=... oppure .../embed/...">
-        <p class="hint">Va bene sia il link normale che quello embed: lo converto io.</p>
+      <label for="typeSelect">Tipo</label>
+      <select id="typeSelect">
+        <option value="text">Testo</option>
+        <option value="video">Video (YouTube)</option>
+        <option value="image">Immagine</option>
+        <option value="playlist">Playlist Spotify</option>
+        <option value="spotify-song">Canzone Spotify</option>
+        <option value="streetview">Street View</option>
+        <option value="text-video">Testo + Video</option>
+        <option value="text-image">Testo + Immagine</option>
+        <option value="text-playlist">Testo + Playlist</option>
+        <option value="text-spotify-song">Testo + Canzone</option>
+        <option value="text-streetview">Testo + Street View</option>
+      </select>
+
+      <div id="fieldsContainer">
+        <div class="field-group" data-group="text">
+          <label for="fieldText">Testo (vai a capo con Invio, normalmente)</label>
+          <textarea id="fieldText"></textarea>
+        </div>
+
+        <div class="field-group" data-group="video">
+          <label for="fieldVideo">Link YouTube (video o embed)</label>
+          <input type="text" id="fieldVideo" placeholder="https://www.youtube.com/watch?v=... oppure .../embed/...">
+          <p class="hint">Va bene sia il link normale che quello embed: lo converto io.</p>
+        </div>
+
+        <div class="field-group" data-group="image">
+          <label for="fieldImage">Immagine</label>
+          <input type="file" id="fieldImage" accept="image/*">
+          <p class="hint">Viene ridimensionata e compressa automaticamente prima del caricamento.</p>
+          <div id="currentImagePreview"></div>
+        </div>
+
+        <div class="field-group" data-group="playlist">
+          <label for="fieldPlaylist">Link o ID playlist Spotify</label>
+          <input type="text" id="fieldPlaylist" placeholder="https://open.spotify.com/playlist/... oppure solo l'ID">
+        </div>
+
+        <div class="field-group" data-group="spotify-song">
+          <label for="fieldSong">Link o ID canzone Spotify</label>
+          <input type="text" id="fieldSong" placeholder="https://open.spotify.com/track/... oppure solo l'ID">
+        </div>
+
+        <div class="field-group" data-group="streetview">
+          <label for="fieldStreetview">Src embed di Google Maps Street View</label>
+          <textarea id="fieldStreetview" placeholder="https://www.google.com/maps/embed?pb=..."></textarea>
+          <p class="hint">Su Google Maps: Condividi → Incorpora una mappa → copia solo il valore di src="...".</p>
+        </div>
       </div>
 
-      <div class="field-group" data-group="image">
-        <label for="fieldImage">Immagine</label>
-        <input type="file" id="fieldImage" accept="image/*">
-        <p class="hint">Viene ridimensionata e compressa automaticamente prima del caricamento.</p>
+      <label for="fieldContentName">Nome database</label>
+      <input type="text" id="fieldContentName" placeholder="Un nome breve, solo per il tuo archivio">
+      <p class="small-note">Questo nome non compare mai sul sito pubblico: serve solo a te per ritrovare l'elemento nell'elenco Database qui sotto.</p>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="fieldIsSmorfia">
+        <label for="fieldIsSmorfia" style="margin:0;">Elemento Smorfia</label>
+      </div>
+      <p class="small-note">Spunta se questo elemento rappresenta un numero della Smorfia.</p>
+
+      <div id="smorfiaNumberGroup" style="display:none;">
+        <label for="fieldSmorfiaNumber">Numero Smorfia (1-90)</label>
+        <input type="number" id="fieldSmorfiaNumber" min="1" max="90">
       </div>
 
-      <div class="field-group" data-group="playlist">
-        <label for="fieldPlaylist">Link o ID playlist Spotify</label>
-        <input type="text" id="fieldPlaylist" placeholder="https://open.spotify.com/playlist/... oppure solo l'ID">
+      <button id="addBtn">Aggiungi elemento</button>
+      <p class="status" id="addStatus"></p>
+    </section>
+
+    <!-- ============ TAB: ELEMENTI (default: solo rotti) ============ -->
+    <section id="tab-broken" class="tab-panel">
+      <div class="row">
+        <button class="secondary" id="scanBtn">Verifica link</button>
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; color: var(--muted); text-transform:none;">
+          <input type="checkbox" id="showAllToggle" style="width:auto;"> mostra tutti gli elementi (non solo quelli rotti)
+        </label>
       </div>
+      <p class="hint" id="scanStatus"></p>
+      <h2>Elementi (<span id="countLabel">0</span>)</h2>
+      <ul class="element-list" id="elementList"></ul>
+    </section>
 
-      <div class="field-group" data-group="spotify-song">
-        <label for="fieldSong">Link o ID canzone Spotify</label>
-        <input type="text" id="fieldSong" placeholder="https://open.spotify.com/track/... oppure solo l'ID">
-      </div>
+    <!-- ============ TAB: DATABASE ============ -->
+    <section id="tab-database" class="tab-panel">
+      <h2>Riepilogo per tipologia</h2>
+      <table class="data-table" id="pivotTable">
+        <thead><tr><th>Categoria</th><th>Conteggio</th></tr></thead>
+        <tbody></tbody>
+      </table>
 
-      <div class="field-group" data-group="streetview">
-        <label for="fieldStreetview">Src embed di Google Maps Street View</label>
-        <textarea id="fieldStreetview" placeholder="https://www.google.com/maps/embed?pb=..."></textarea>
-        <p class="hint">Su Google Maps: Condividi → Incorpora una mappa → copia solo il valore di src="...".</p>
-      </div>
-    </div>
+      <h2>Tutti gli elementi</h2>
+      <table class="data-table" id="databaseTable">
+        <thead><tr><th>Id</th><th>Nome</th><th>Tipo</th><th>Categoria</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
 
-    <button id="addBtn">Aggiungi elemento</button>
-    <p class="status" id="addStatus"></p>
+    <!-- ============ TAB: SMORFIA ============ -->
+    <section id="tab-smorfia" class="tab-panel">
+      <p class="hint">La colonna "Ok" si aggiorna da sola in base agli elementi collegati (campo "Elemento Smorfia" nel form).</p>
+      <table class="data-table" id="smorfiaTable">
+        <thead><tr><th>Nº</th><th>Italiano</th><th>Napoletano</th><th>Ok</th><th>Elemento collegato</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
 
-    <h2>Elementi esistenti (<span id="countLabel">0</span>)</h2>
-    <ul class="element-list" id="elementList"></ul>
   </div>
 
 <script>
@@ -247,11 +371,571 @@
 
   const BUCKET = 'panariel-media';
 
+  const SMORFIA = [
+  {
+    "numero": 1,
+    "italiano": "L'Italia",
+    "napoletano": "L'Italia",
+    "significato": ""
+  },
+  {
+    "numero": 2,
+    "italiano": "La bambina",
+    "napoletano": "'A piccerella",
+    "significato": ""
+  },
+  {
+    "numero": 3,
+    "italiano": "La gatta",
+    "napoletano": "'A jatta",
+    "significato": ""
+  },
+  {
+    "numero": 4,
+    "italiano": "Il maiale",
+    "napoletano": "'O puorco",
+    "significato": ""
+  },
+  {
+    "numero": 5,
+    "italiano": "La mano",
+    "napoletano": "'A mana",
+    "significato": ""
+  },
+  {
+    "numero": 6,
+    "italiano": "Quella che guarda verso terra",
+    "napoletano": "Chella ca guarda nderra",
+    "significato": "l'organo sessuale femminile"
+  },
+  {
+    "numero": 7,
+    "italiano": "Il vaso di creta",
+    "napoletano": "'O vasetto",
+    "significato": ""
+  },
+  {
+    "numero": 8,
+    "italiano": "La Madonna",
+    "napoletano": "'A Madonna (pronunciato \"Maronna\")",
+    "significato": ""
+  },
+  {
+    "numero": 9,
+    "italiano": "La figliolanza",
+    "napoletano": "'A figliata",
+    "significato": ""
+  },
+  {
+    "numero": 10,
+    "italiano": "I fagioli",
+    "napoletano": "'E fasule",
+    "significato": ""
+  },
+  {
+    "numero": 11,
+    "italiano": "I topolini",
+    "napoletano": "'E surice",
+    "significato": ""
+  },
+  {
+    "numero": 12,
+    "italiano": "Il soldato",
+    "napoletano": "'E surdate",
+    "significato": ""
+  },
+  {
+    "numero": 13,
+    "italiano": "Sant'Antonio",
+    "napoletano": "Sant'Antuono",
+    "significato": "giorno dedicato al santo nel Calendario dei santi"
+  },
+  {
+    "numero": 14,
+    "italiano": "L'ubriaco",
+    "napoletano": "'O 'mbriaco",
+    "significato": ""
+  },
+  {
+    "numero": 15,
+    "italiano": "Il ragazzo",
+    "napoletano": "'O guaglione",
+    "significato": ""
+  },
+  {
+    "numero": 16,
+    "italiano": "Il culo",
+    "napoletano": "'O culo",
+    "significato": ""
+  },
+  {
+    "numero": 17,
+    "italiano": "La sfortuna",
+    "napoletano": "'A disggrazia",
+    "significato": ""
+  },
+  {
+    "numero": 18,
+    "italiano": "Il sangue",
+    "napoletano": "'O sanghe",
+    "significato": ""
+  },
+  {
+    "numero": 19,
+    "italiano": "La risata",
+    "napoletano": "'A resata",
+    "significato": ""
+  },
+  {
+    "numero": 20,
+    "italiano": "La festa",
+    "napoletano": "'A festa",
+    "significato": ""
+  },
+  {
+    "numero": 21,
+    "italiano": "La donna nuda",
+    "napoletano": "'A femmena annuda (pronunciato \"annura\")",
+    "significato": ""
+  },
+  {
+    "numero": 22,
+    "italiano": "Il pazzo",
+    "napoletano": "'O pazzo",
+    "significato": ""
+  },
+  {
+    "numero": 23,
+    "italiano": "Lo scemo",
+    "napoletano": "'O scemo",
+    "significato": ""
+  },
+  {
+    "numero": 24,
+    "italiano": "Le guardie",
+    "napoletano": "'E Gguardie",
+    "significato": ""
+  },
+  {
+    "numero": 25,
+    "italiano": "Natale",
+    "napoletano": "Natale",
+    "significato": ""
+  },
+  {
+    "numero": 26,
+    "italiano": "La piccola Anna",
+    "napoletano": "Nanninella",
+    "significato": "giorno dedicato alla santa nel Calendario dei santi"
+  },
+  {
+    "numero": 27,
+    "italiano": "Il pitale",
+    "napoletano": "'O càntaro",
+    "significato": ""
+  },
+  {
+    "numero": 28,
+    "italiano": "I seni",
+    "napoletano": "'E zizze",
+    "significato": ""
+  },
+  {
+    "numero": 29,
+    "italiano": "Il padre dei bambini",
+    "napoletano": "'O pate d''e ccriature",
+    "significato": "l'organo sessuale maschile"
+  },
+  {
+    "numero": 30,
+    "italiano": "Le palle del tenente",
+    "napoletano": "'E palle d''o tenente",
+    "significato": ""
+  },
+  {
+    "numero": 31,
+    "italiano": "Il padrone di casa",
+    "napoletano": "'O patrone 'e casa",
+    "significato": ""
+  },
+  {
+    "numero": 32,
+    "italiano": "Il capitone",
+    "napoletano": "'O capitone",
+    "significato": ""
+  },
+  {
+    "numero": 33,
+    "italiano": "Gli anni di Cristo",
+    "napoletano": "L'anne 'e Cristo",
+    "significato": ""
+  },
+  {
+    "numero": 34,
+    "italiano": "La testa",
+    "napoletano": "'A capa",
+    "significato": ""
+  },
+  {
+    "numero": 35,
+    "italiano": "L'uccellino",
+    "napoletano": "L'aucielle",
+    "significato": ""
+  },
+  {
+    "numero": 36,
+    "italiano": "Le nacchere",
+    "napoletano": "'E castagnelle",
+    "significato": ""
+  },
+  {
+    "numero": 37,
+    "italiano": "Il monaco",
+    "napoletano": "'O monaco",
+    "significato": ""
+  },
+  {
+    "numero": 38,
+    "italiano": "Le botte",
+    "napoletano": "'E mazzate",
+    "significato": ""
+  },
+  {
+    "numero": 39,
+    "italiano": "Il cappio al collo",
+    "napoletano": "'A funa 'nganna",
+    "significato": ""
+  },
+  {
+    "numero": 40,
+    "italiano": "La noia",
+    "napoletano": "'A paposcia",
+    "significato": ""
+  },
+  {
+    "numero": 41,
+    "italiano": "Il coltello",
+    "napoletano": "'O curtiello",
+    "significato": ""
+  },
+  {
+    "numero": 42,
+    "italiano": "Il caffè",
+    "napoletano": "'O ccafè",
+    "significato": ""
+  },
+  {
+    "numero": 43,
+    "italiano": "La donna al balcone",
+    "napoletano": "Onna ô balcone",
+    "significato": "donna sguaiata/impicciona che si espone al balcone"
+  },
+  {
+    "numero": 44,
+    "italiano": "La prigione",
+    "napoletano": "'E cancelle",
+    "significato": ""
+  },
+  {
+    "numero": 45,
+    "italiano": "Il vino buono",
+    "napoletano": "'O vino bbuono",
+    "significato": ""
+  },
+  {
+    "numero": 46,
+    "italiano": "Il denaro",
+    "napoletano": "'E denare",
+    "significato": ""
+  },
+  {
+    "numero": 47,
+    "italiano": "Il morto",
+    "napoletano": "'O muorto",
+    "significato": ""
+  },
+  {
+    "numero": 48,
+    "italiano": "Il morto che parla",
+    "napoletano": "'O muorto che pparla",
+    "significato": ""
+  },
+  {
+    "numero": 49,
+    "italiano": "La carne",
+    "napoletano": "'O piezzo 'e carne",
+    "significato": ""
+  },
+  {
+    "numero": 50,
+    "italiano": "Il pane",
+    "napoletano": "'O ppane",
+    "significato": ""
+  },
+  {
+    "numero": 51,
+    "italiano": "Il giardino",
+    "napoletano": "'O ciardino",
+    "significato": ""
+  },
+  {
+    "numero": 52,
+    "italiano": "La mamma",
+    "napoletano": "'A mamma",
+    "significato": ""
+  },
+  {
+    "numero": 53,
+    "italiano": "Il vecchio",
+    "napoletano": "'O viecchio",
+    "significato": ""
+  },
+  {
+    "numero": 54,
+    "italiano": "Il cappello",
+    "napoletano": "'O cappiello",
+    "significato": ""
+  },
+  {
+    "numero": 55,
+    "italiano": "La musica",
+    "napoletano": "'A musica",
+    "significato": ""
+  },
+  {
+    "numero": 56,
+    "italiano": "La caduta",
+    "napoletano": "'A caduta",
+    "significato": ""
+  },
+  {
+    "numero": 57,
+    "italiano": "Il gobbo",
+    "napoletano": "'O scartellato",
+    "significato": ""
+  },
+  {
+    "numero": 58,
+    "italiano": "Il pacco",
+    "napoletano": "'O paccotto",
+    "significato": ""
+  },
+  {
+    "numero": 59,
+    "italiano": "I peli",
+    "napoletano": "'E pile",
+    "significato": ""
+  },
+  {
+    "numero": 60,
+    "italiano": "Il lamento",
+    "napoletano": "'O lamiento",
+    "significato": "oppure anche \"colui/colei che si lamenta\" (\"chi se lamienta\")"
+  },
+  {
+    "numero": 61,
+    "italiano": "Il cacciatore",
+    "napoletano": "'O cacciatore",
+    "significato": ""
+  },
+  {
+    "numero": 62,
+    "italiano": "Il morto ammazzato",
+    "napoletano": "'O muorto accise",
+    "significato": ""
+  },
+  {
+    "numero": 63,
+    "italiano": "La sposa",
+    "napoletano": "'A sposa",
+    "significato": ""
+  },
+  {
+    "numero": 64,
+    "italiano": "La marsina",
+    "napoletano": "'A sciammerìa",
+    "significato": ""
+  },
+  {
+    "numero": 65,
+    "italiano": "Il pianto",
+    "napoletano": "'O chianto",
+    "significato": ""
+  },
+  {
+    "numero": 66,
+    "italiano": "Le due zitelle",
+    "napoletano": "'E ddoje zetelle",
+    "significato": ""
+  },
+  {
+    "numero": 67,
+    "italiano": "Il totano nella chitarra",
+    "napoletano": "'O purpo into'â chitarra",
+    "significato": "riferimento all'atto sessuale"
+  },
+  {
+    "numero": 68,
+    "italiano": "La zuppa cotta",
+    "napoletano": "'A zuppa cotta",
+    "significato": ""
+  },
+  {
+    "numero": 69,
+    "italiano": "Sottosopra",
+    "napoletano": "sott'e 'ncoppa",
+    "significato": ""
+  },
+  {
+    "numero": 70,
+    "italiano": "Il palazzo",
+    "napoletano": "'O palazzo",
+    "significato": ""
+  },
+  {
+    "numero": 71,
+    "italiano": "L'uomo di merda",
+    "napoletano": "L'ommo 'e mmerda",
+    "significato": "una persona malvagia o riprovevole"
+  },
+  {
+    "numero": 72,
+    "italiano": "Lo stupore",
+    "napoletano": "'A maraviglia",
+    "significato": ""
+  },
+  {
+    "numero": 73,
+    "italiano": "L'ospedale",
+    "napoletano": "'O spitale",
+    "significato": ""
+  },
+  {
+    "numero": 74,
+    "italiano": "La grotta",
+    "napoletano": "'A rotta",
+    "significato": ""
+  },
+  {
+    "numero": 75,
+    "italiano": "Pulcinella",
+    "napoletano": "Pulecenella",
+    "significato": ""
+  },
+  {
+    "numero": 76,
+    "italiano": "La fontana",
+    "napoletano": "'A funtana",
+    "significato": ""
+  },
+  {
+    "numero": 77,
+    "italiano": "I diavoli",
+    "napoletano": "'E riavulille",
+    "significato": ""
+  },
+  {
+    "numero": 78,
+    "italiano": "La bella figliola",
+    "napoletano": "'A bella figliola",
+    "significato": "una prostituta"
+  },
+  {
+    "numero": 79,
+    "italiano": "Il ladro",
+    "napoletano": "'O mariuolo",
+    "significato": ""
+  },
+  {
+    "numero": 80,
+    "italiano": "La bocca",
+    "napoletano": "'A vocca",
+    "significato": ""
+  },
+  {
+    "numero": 81,
+    "italiano": "I fiori",
+    "napoletano": "'E sciure",
+    "significato": ""
+  },
+  {
+    "numero": 82,
+    "italiano": "La tavola imbandita",
+    "napoletano": "'A tavula 'mbandita",
+    "significato": ""
+  },
+  {
+    "numero": 83,
+    "italiano": "Il maltempo",
+    "napoletano": "'O maletiempo",
+    "significato": ""
+  },
+  {
+    "numero": 84,
+    "italiano": "La chiesa",
+    "napoletano": "'A chiesa",
+    "significato": ""
+  },
+  {
+    "numero": 85,
+    "italiano": "Le anime del Purgatorio",
+    "napoletano": "Ll'aneme d''o priatorio",
+    "significato": ""
+  },
+  {
+    "numero": 86,
+    "italiano": "La bottega",
+    "napoletano": "'A puteca",
+    "significato": ""
+  },
+  {
+    "numero": 87,
+    "italiano": "I pidocchi",
+    "napoletano": "'E perucchie",
+    "significato": ""
+  },
+  {
+    "numero": 88,
+    "italiano": "I caciocavalli",
+    "napoletano": "'E casecavalle",
+    "significato": ""
+  },
+  {
+    "numero": 89,
+    "italiano": "La vecchia",
+    "napoletano": "'A vecchia",
+    "significato": ""
+  },
+  {
+    "numero": 90,
+    "italiano": "La paura",
+    "napoletano": "'A paura",
+    "significato": ""
+  }
+];
+
+  const TYPE_TO_CATEGORY = {
+    'text': 'Text',
+    'video': 'Video',
+    'text-video': 'Video',
+    'image': 'Immagine',
+    'text-image': 'Immagine',
+    'playlist': 'Playlist',
+    'text-playlist': 'Playlist',
+    'spotify-song': 'Song',
+    'text-spotify-song': 'Song',
+    'streetview': 'Street View',
+    'text-streetview': 'Street View',
+  };
+
   const loginScreen = document.getElementById('loginScreen');
   const panel = document.getElementById('panel');
   const loginStatus = document.getElementById('loginStatus');
   const addStatus = document.getElementById('addStatus');
   const whoami = document.getElementById('whoami');
+
+  let currentRows = [];
+  let editingId = null; // se valorizzato, il form è in modalità "modifica"
 
   // ---------- Auth ----------
 
@@ -272,7 +956,7 @@
     refreshList();
   }
 
-  document.getElementById('loginBtn').addEventListener('click', async () => {
+  async function doLogin() {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
     loginStatus.textContent = 'Accesso in corso...';
@@ -280,17 +964,38 @@
 
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) {
-      loginStatus.textContent = 'Credenziali non valide.';
+      loginStatus.textContent = 'Errore: ' + error.message + ' (codice: ' + (error.status || error.code || 'n/d') + ')';
       loginStatus.className = 'status error';
       return;
     }
     loginStatus.textContent = '';
     showPanel(data.user.email);
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', doLogin);
+  document.getElementById('loginEmail').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('loginPassword').focus(); }
+  });
+  document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); doLogin(); }
   });
 
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     await sb.auth.signOut();
     location.reload();
+  });
+
+  // ---------- Tabs ----------
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'database') renderDatabaseTab();
+      if (btn.dataset.tab === 'smorfia') renderSmorfiaTab();
+    });
   });
 
   // ---------- Form: mostra i campi giusti in base al tipo ----------
@@ -313,12 +1018,16 @@
 
   function updateFieldVisibility() {
     const groups = TYPE_GROUPS[typeSelect.value];
-    document.querySelectorAll('.field-group').forEach(el => {
+    document.querySelectorAll('.field-group').forEach((el) => {
       el.classList.toggle('active', groups.includes(el.dataset.group));
     });
   }
   typeSelect.addEventListener('change', updateFieldVisibility);
   updateFieldVisibility();
+
+  document.getElementById('fieldIsSmorfia').addEventListener('change', (e) => {
+    document.getElementById('smorfiaNumberGroup').style.display = e.target.checked ? 'block' : 'none';
+  });
 
   // ---------- Helper: normalizzazione link ----------
 
@@ -330,7 +1039,7 @@
     const shortMatch = url.match(/youtu\.be\/([^?&]+)/);
     if (watchMatch) id = watchMatch[1];
     else if (shortMatch) id = shortMatch[1];
-    if (!id) return url; // non riconosciuto, lo passo così com'è
+    if (!id) return url;
     return `https://www.youtube.com/embed/${id}`;
   }
 
@@ -338,7 +1047,22 @@
     const val = input.trim();
     const match = val.match(/(?:playlist|track)\/([a-zA-Z0-9]+)/);
     if (match) return match[1] + (val.includes('?') ? val.slice(val.indexOf('?')) : '');
-    return val; // già un ID (eventualmente con ?si=...)
+    return val;
+  }
+
+  function youtubeIdFromEmbed(url) {
+    const match = url.match(/\/embed\/([^?&]+)/);
+    return match ? match[1] : null;
+  }
+
+  // ---------- Testo: Invio per andare a capo invece di <br> a mano ----------
+
+  function textToStorage(text) {
+    return text.replace(/\r\n|\r|\n/g, '<br>');
+  }
+
+  function storageToTextareaValue(stored) {
+    return (stored || '').replace(/<br\s*\/?>/gi, '\n');
   }
 
   // ---------- Compressione immagine (canvas) ----------
@@ -386,17 +1110,30 @@
     return data.publicUrl;
   }
 
-  // ---------- Salvataggio elemento ----------
+  // ---------- Salvataggio (nuovo o modifica) ----------
 
   document.getElementById('addBtn').addEventListener('click', async () => {
     const type = typeSelect.value;
     const addBtn = document.getElementById('addBtn');
     addBtn.disabled = true;
     addStatus.className = 'status';
-    addStatus.textContent = 'Salvataggio...';
+    addStatus.textContent = editingId ? 'Salvataggio modifica...' : 'Salvataggio...';
 
     try {
-      const textVal = document.getElementById('fieldText').value.trim();
+      const contentName = document.getElementById('fieldContentName').value.trim();
+      if (!contentName) throw new Error('Il "Nome database" è obbligatorio.');
+
+      const isSmorfia = document.getElementById('fieldIsSmorfia').checked;
+      let smorfiaNumber = null;
+      if (isSmorfia) {
+        smorfiaNumber = parseInt(document.getElementById('fieldSmorfiaNumber').value, 10);
+        if (!smorfiaNumber || smorfiaNumber < 1 || smorfiaNumber > 90) {
+          throw new Error('Numero Smorfia non valido (deve essere tra 1 e 90).');
+        }
+      }
+
+      const textRaw = document.getElementById('fieldText').value;
+      const textVal = textToStorage(textRaw.trim());
       let content;
 
       switch (type) {
@@ -417,9 +1154,16 @@
           break;
         case 'image': {
           const file = document.getElementById('fieldImage').files[0];
-          if (!file) throw new Error('Scegli un file immagine.');
-          addStatus.textContent = 'Compressione e upload immagine...';
-          content = await uploadImageFile(file);
+          if (file) {
+            addStatus.textContent = 'Compressione e upload immagine...';
+            content = await uploadImageFile(file);
+          } else if (editingId) {
+            const existing = currentRows.find((r) => r.id === editingId);
+            if (!existing) throw new Error('Elemento originale non trovato.');
+            content = existing.content;
+          } else {
+            throw new Error('Scegli un file immagine.');
+          }
           break;
         }
         case 'text-video':
@@ -436,9 +1180,17 @@
           break;
         case 'text-image': {
           const file = document.getElementById('fieldImage').files[0];
-          if (!file) throw new Error('Scegli un file immagine.');
-          addStatus.textContent = 'Compressione e upload immagine...';
-          const url = await uploadImageFile(file);
+          let url;
+          if (file) {
+            addStatus.textContent = 'Compressione e upload immagine...';
+            url = await uploadImageFile(file);
+          } else if (editingId) {
+            const existing = currentRows.find((r) => r.id === editingId);
+            if (!existing) throw new Error('Elemento originale non trovato.');
+            url = existing.content[1];
+          } else {
+            throw new Error('Scegli un file immagine.');
+          }
           content = [textVal, url];
           break;
         }
@@ -446,13 +1198,29 @@
           throw new Error('Tipo non riconosciuto.');
       }
 
-      const { error } = await sb.from('elements').insert({ type, content });
-      if (error) throw error;
+      const payload = {
+        type,
+        content,
+        content_name: contentName,
+        smorfia_number: smorfiaNumber,
+      };
 
-      addStatus.textContent = 'Elemento aggiunto.';
+      if (editingId) {
+        const { error } = await sb.from('elements').update(payload).eq('id', editingId);
+        if (error) throw error;
+        addStatus.textContent = 'Modifica salvata.';
+      } else {
+        payload.broken = false;
+        payload.checked_at = null;
+        const { error } = await sb.from('elements').insert(payload);
+        if (error) throw error;
+        addStatus.textContent = 'Elemento aggiunto.';
+      }
+
       addStatus.className = 'status ok';
       clearForm();
-      refreshList();
+      exitEditMode();
+      await refreshList();
     } catch (err) {
       console.error(err);
       addStatus.textContent = 'Errore: ' + (err.message || err);
@@ -469,9 +1237,67 @@
     document.getElementById('fieldPlaylist').value = '';
     document.getElementById('fieldSong').value = '';
     document.getElementById('fieldStreetview').value = '';
+    document.getElementById('fieldContentName').value = '';
+    document.getElementById('fieldIsSmorfia').checked = false;
+    document.getElementById('fieldSmorfiaNumber').value = '';
+    document.getElementById('smorfiaNumberGroup').style.display = 'none';
+    document.getElementById('currentImagePreview').innerHTML = '';
   }
 
-  // ---------- Lista elementi esistenti ----------
+  function exitEditMode() {
+    editingId = null;
+    document.getElementById('editingNotice').style.display = 'none';
+    document.getElementById('addBtn').textContent = 'Aggiungi elemento';
+  }
+
+  document.getElementById('cancelEditBtn').addEventListener('click', () => {
+    clearForm();
+    exitEditMode();
+    addStatus.textContent = '';
+  });
+
+  function enterEditMode(el) {
+    editingId = el.id;
+    document.getElementById('editingNotice').style.display = 'block';
+    document.getElementById('editingId').textContent = el.id;
+    document.getElementById('addBtn').textContent = 'Salva modifiche';
+
+    typeSelect.value = el.type;
+    updateFieldVisibility();
+
+    document.getElementById('fieldContentName').value = el.content_name || '';
+    if (el.smorfia_number) {
+      document.getElementById('fieldIsSmorfia').checked = true;
+      document.getElementById('smorfiaNumberGroup').style.display = 'block';
+      document.getElementById('fieldSmorfiaNumber').value = el.smorfia_number;
+    }
+
+    const isArray = Array.isArray(el.content);
+    const textPart = isArray ? el.content[0] : (el.type === 'text' ? el.content : '');
+    const mediaPart = isArray ? el.content[1] : el.content;
+
+    if (['text', 'text-video', 'text-image', 'text-playlist', 'text-spotify-song', 'text-streetview'].includes(el.type)) {
+      document.getElementById('fieldText').value = storageToTextareaValue(textPart);
+    }
+
+    if (el.type === 'video' || el.type === 'text-video') {
+      document.getElementById('fieldVideo').value = mediaPart;
+    } else if (el.type === 'playlist' || el.type === 'text-playlist') {
+      document.getElementById('fieldPlaylist').value = mediaPart;
+    } else if (el.type === 'spotify-song' || el.type === 'text-spotify-song') {
+      document.getElementById('fieldSong').value = mediaPart;
+    } else if (el.type === 'streetview' || el.type === 'text-streetview') {
+      document.getElementById('fieldStreetview').value = mediaPart;
+    } else if (el.type === 'image' || el.type === 'text-image') {
+      document.getElementById('currentImagePreview').innerHTML =
+        `<p class="hint">Immagine attuale (carica un nuovo file solo se vuoi sostituirla):</p><img src="${mediaPart}" style="max-height:80px; display:block; margin-top:4px;">`;
+    }
+
+    document.querySelector('[data-tab="new"]').click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------- Lista elementi ----------
 
   async function refreshList() {
     const list = document.getElementById('elementList');
@@ -480,7 +1306,7 @@
 
     const { data: rows, error } = await sb
       .from('elements')
-      .select('id, type, content, created_at')
+      .select('id, type, content, content_name, smorfia_number, created_at, broken, checked_at')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -488,36 +1314,82 @@
       return;
     }
 
-    countLabel.textContent = rows.length;
+    currentRows = rows;
+    renderElementList();
+  }
+
+  function renderElementList() {
+    const list = document.getElementById('elementList');
+    const countLabel = document.getElementById('countLabel');
+    const showAll = document.getElementById('showAllToggle').checked;
+
+    const rowsToShow = showAll ? currentRows : currentRows.filter((r) => r.broken);
+    countLabel.textContent = rowsToShow.length;
     list.innerHTML = '';
 
-    rows.forEach((el) => {
+    if (rowsToShow.length === 0) {
+      list.innerHTML = `<li class="hint">${showAll ? 'Nessun elemento.' : 'Nessun elemento rotto al momento. 🎉'}</li>`;
+      return;
+    }
+
+    rowsToShow.forEach((el) => {
       const li = document.createElement('li');
       li.className = 'element-item';
 
       const meta = document.createElement('div');
       meta.className = 'element-meta';
-      meta.innerHTML = `<span class="element-type">${el.type}</span><div class="element-preview">${previewFor(el)}</div>`;
+      meta.innerHTML =
+        `<span class="element-id">#${el.id}</span>` +
+        `<span class="element-type">${el.type}</span>${statusBadge(el)}` +
+        `<div class="element-name">${escapeHtml(el.content_name || '(senza nome)')}</div>` +
+        `<div class="element-preview">${previewFor(el)}</div>`;
+
+      const btnGroup = document.createElement('div');
+      btnGroup.className = 'btn-group';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'secondary';
+      editBtn.textContent = 'Modifica';
+      editBtn.addEventListener('click', () => enterEditMode(el));
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.className = 'secondary';
+      toggleBtn.textContent = el.broken ? 'Segna come ok' : 'Segna rotto';
+      toggleBtn.addEventListener('click', () => toggleBroken(el.id, !el.broken));
 
       const delBtn = document.createElement('button');
-      delBtn.className = 'secondary delete-btn';
+      delBtn.className = 'secondary';
       delBtn.textContent = 'Elimina';
       delBtn.addEventListener('click', () => deleteElement(el.id));
 
+      btnGroup.appendChild(editBtn);
+      btnGroup.appendChild(toggleBtn);
+      btnGroup.appendChild(delBtn);
+
       li.appendChild(meta);
-      li.appendChild(delBtn);
+      li.appendChild(btnGroup);
       list.appendChild(li);
     });
+  }
+
+  document.getElementById('showAllToggle').addEventListener('change', renderElementList);
+
+  function statusBadge(el) {
+    if (el.broken) return `<span class="status-badge status-broken">⚠ da controllare</span>`;
+    if (el.checked_at) return `<span class="status-badge status-ok">✓ verificato</span>`;
+    return '';
   }
 
   function previewFor(el) {
     const isImage = el.type === 'image' || el.type === 'text-image';
     if (isImage) {
       const url = el.type === 'image' ? el.content : el.content[1];
-      const caption = el.type === 'text-image' ? escapeHtml(el.content[0]) : '';
+      const caption = el.type === 'text-image' ? escapeHtml(storageToTextareaValue(el.content[0])) : '';
       return `${caption}<img src="${url}" alt="">`;
     }
-    const raw = Array.isArray(el.content) ? el.content.join(' — ') : String(el.content);
+    const raw = Array.isArray(el.content)
+      ? [storageToTextareaValue(el.content[0]), el.content[1]].join(' — ')
+      : storageToTextareaValue(String(el.content));
     return escapeHtml(raw).slice(0, 160);
   }
 
@@ -530,11 +1402,134 @@
   async function deleteElement(id) {
     if (!confirm('Eliminare questo elemento definitivamente?')) return;
     const { error } = await sb.from('elements').delete().eq('id', id);
-    if (error) {
-      alert('Errore durante l\'eliminazione: ' + error.message);
-      return;
-    }
+    if (error) { alert('Errore durante l\'eliminazione: ' + error.message); return; }
     refreshList();
+  }
+
+  async function toggleBroken(id, broken) {
+    const { error } = await sb.from('elements').update({ broken, checked_at: new Date().toISOString() }).eq('id', id);
+    if (error) { alert('Errore: ' + error.message); return; }
+    refreshList();
+  }
+
+  // ---------- Verifica link (scan) ----------
+
+  async function checkYoutube(embedUrl) {
+    const id = youtubeIdFromEmbed(embedUrl);
+    if (!id) return false;
+    try {
+      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`);
+      return res.ok;
+    } catch { return false; }
+  }
+
+  async function checkSpotify(rawId, kind) {
+    const id = rawId.split('?')[0];
+    try {
+      const res = await fetch(`https://embed.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/${kind}/${id}`)}`);
+      return res.ok;
+    } catch { return false; }
+  }
+
+  function checkImage(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  }
+
+  document.getElementById('scanBtn').addEventListener('click', async () => {
+    const scanBtn = document.getElementById('scanBtn');
+    const scanStatus = document.getElementById('scanStatus');
+    scanBtn.disabled = true;
+
+    const checkable = currentRows.filter((el) =>
+      ['video', 'text-video', 'image', 'text-image', 'playlist', 'text-playlist', 'spotify-song', 'text-spotify-song'].includes(el.type)
+    );
+
+    let done = 0;
+    let brokenFound = 0;
+
+    for (const el of checkable) {
+      done++;
+      scanStatus.textContent = `Verifico ${done} di ${checkable.length}...`;
+
+      let ok = true;
+      if (el.type === 'video') ok = await checkYoutube(el.content);
+      else if (el.type === 'text-video') ok = await checkYoutube(el.content[1]);
+      else if (el.type === 'image') ok = await checkImage(el.content);
+      else if (el.type === 'text-image') ok = await checkImage(el.content[1]);
+      else if (el.type === 'playlist') ok = await checkSpotify(el.content, 'playlist');
+      else if (el.type === 'text-playlist') ok = await checkSpotify(el.content[1], 'playlist');
+      else if (el.type === 'spotify-song') ok = await checkSpotify(el.content, 'track');
+      else if (el.type === 'text-spotify-song') ok = await checkSpotify(el.content[1], 'track');
+
+      if (!ok) brokenFound++;
+
+      await sb.from('elements').update({ broken: !ok, checked_at: new Date().toISOString() }).eq('id', el.id);
+      await new Promise((r) => setTimeout(r, 200));
+    }
+
+    scanStatus.textContent = `Fatto: ${brokenFound} elemento/i da controllare su ${checkable.length} verificati. (Le Street View non sono verificabili automaticamente.)`;
+    scanBtn.disabled = false;
+    await refreshList();
+  });
+
+  // ---------- Tab Database ----------
+
+  function renderDatabaseTab() {
+    const pivotBody = document.querySelector('#pivotTable tbody');
+    const dbBody = document.querySelector('#databaseTable tbody');
+
+    const counts = {};
+    currentRows.forEach((el) => {
+      const cat = TYPE_TO_CATEGORY[el.type] || el.type;
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+
+    const sortedCats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    pivotBody.innerHTML = sortedCats.map((cat) => `<tr><td>${cat}</td><td>${counts[cat]}</td></tr>`).join('') +
+      `<tr class="total-row"><td>Totale complessivo</td><td>${currentRows.length}</td></tr>`;
+
+    const sortedRows = [...currentRows].sort((a, b) => a.id - b.id);
+    dbBody.innerHTML = sortedRows.map((el) => `
+      <tr>
+        <td>${el.id}</td>
+        <td>${escapeHtml(el.content_name || '(senza nome)')}</td>
+        <td>${el.type}</td>
+        <td>${TYPE_TO_CATEGORY[el.type] || ''}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ---------- Tab Smorfia ----------
+
+  function renderSmorfiaTab() {
+    const body = document.querySelector('#smorfiaTable tbody');
+    const linked = {};
+    currentRows.forEach((el) => {
+      if (el.smorfia_number) {
+        linked[el.smorfia_number] = linked[el.smorfia_number] || [];
+        linked[el.smorfia_number].push(el);
+      }
+    });
+
+    body.innerHTML = SMORFIA.map((s) => {
+      const matches = linked[s.numero] || [];
+      const ok = matches.length > 0;
+      const linkedLabel = matches.map((el) => `#${el.id} ${escapeHtml(el.content_name || '')}`).join(', ');
+      return `
+        <tr class="${ok ? 'smorfia-ok' : ''}">
+          <td>${s.numero}</td>
+          <td>${escapeHtml(s.italiano)}</td>
+          <td>${escapeHtml(s.napoletano)}</td>
+          <td>${ok ? '✓' : ''}</td>
+          <td>${linkedLabel}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   checkSession();
