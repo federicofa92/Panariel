@@ -607,7 +607,7 @@ async function runLookup(kind, title, mode) {
     else if (mode === 'film' || kind === 'film' || kind === 'series') lkResults = await tmdbSearch(title);
     else { box.innerHTML = '<p class="muted small">Per questa tipologia non c\'è una ricerca online: compila a mano.</p>'; return; }
   } catch (e) { box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(e.message) + '</p>'; return; }
-  if (!lkResults.length) { box.innerHTML = '<p class="muted small">Nessun risultato.</p>'; return; }
+  if (!lkResults.length) { box.innerHTML = '<p class="muted small">Nessun risultato: va bene così, il titolo che hai scritto resta e puoi salvare.</p>'; return; }
   box.innerHTML = '<div class="lk">' + lkResults.map((r, i) => '<button type="button" data-a="lk-pick" data-i="' + i + '">' +
     (r.poster ? '<img src="' + esc(safeUrl(r.poster)) + '" alt="">' : '<img alt="">') +
     '<span><b>' + esc(r.title) + '</b><br><span class="muted small">' + esc([r.sub, r.year].filter(Boolean).join(' · ')) + '</span></span></button>').join('') + '</div>' +
@@ -936,15 +936,16 @@ function openEntry(id) {
     $('#x-concert').classList.toggle('hidden', k !== 'concert');
     const showPl = (k === 'film' || k === 'series' || k === 'other');
     $('#x-platform').classList.toggle('hidden', !showPl); $('#row-dp').classList.toggle('one', !showPl);
+    $('#x-creator').classList.toggle('hidden', k === 'concert'); $('#row-cy').classList.toggle('one', k === 'concert');
     $('#lb-title').textContent = k === 'concert' ? 'Artista principale' : k === 'quote' ? 'Citazione' : 'Titolo';
-    $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : k === 'concert' ? 'Artista (come sopra)' : 'Autore';
+    $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : 'Autore';
   };
   const dl = (id2, arr) => '<datalist id="' + id2 + '">' + arr.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>';
   openModal(sheetHead(e ? 'Modifica' : 'Nuovo elemento') +
     '<div class="ed"><div class="two"><div><label class="f">Tipologia</label>' + selHtml('ed-kind', Object.entries(KIND), d.kind, { cb: syncEd }) + '</div>' +
     '<div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div></div>' +
     '<label class="f" id="lb-title">Titolo</label><div class="lkrow"><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() + '</div><div id="lkres"></div>' +
-    '<div class="two"><div><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
+    '<div class="two" id="row-cy"><div id="x-creator"><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
     '<div><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
     '<div class="two" id="row-dp"><div><label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place"></div>' +
     '<div id="x-platform"><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
@@ -958,7 +959,7 @@ function openEntry(id) {
     '<button class="btn primary" data-a="save-entry" data-id="' + (e ? e.id : '') + '">Salva</button></div>', modalOpen());
   const sheet = $('.sheet'); sheet._extra = Object.assign({}, d.extra);
   tagEditorInit('ed-tags', d.tags, allTags().map((t) => t[0]));
-  tagEditorInit('ed-open', openersOf(d), [...new Set(state.log.flatMap(openersOf))].sort());
+  tagEditorInit('ed-open', openersOf(d), []);
   syncEd();
 }
 async function saveEntry(id) {
