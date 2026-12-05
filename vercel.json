@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/sql/:path*", "destination": "/__non-esiste" }
+  ]
+}
