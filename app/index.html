@@ -22,7 +22,12 @@
   --mono: 'IBM Plex Mono', 'Courier New', Courier, monospace;
   --hand: 'Amatic SC', 'Courier New', cursive;
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 28%, transparent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 26%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 42%, transparent); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--mono); }
 body { padding-top: env(safe-area-inset-top); padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -123,7 +128,28 @@ details.grp > summary::-webkit-details-marker { display: none; }
 .item input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--bg); }
 .grip { touch-action: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); flex: none; cursor: grab; }
 .quick { margin: 8px 0; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ied { flex-direction: column; align-items: stretch; gap: 8px; background: var(--surface); border-radius: 18px; padding: 14px; margin: 8px 0; border-bottom: 0; }
+.ied input, .ied textarea { background: var(--bg); }
+.xdel { border: 0; background: none; width: 36px; height: 40px; display: grid; place-items: center; color: var(--danger); flex: none; }
+.ymb { margin: 2px 0 10px; padding: 8px 10px 4px; background: var(--bg); border-radius: 16px; }
+.ymb .cols { height: 140px; }
+.pv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.pv button { text-align: left; border: 0; background: var(--surface); border-radius: 16px; padding: 10px 14px; }
+.pv button.on { background: var(--accent); color: var(--accent-text); }
+.pv b { display: block; font-family: var(--hand); font-size: 34px; line-height: 1; }
+.pv span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
+.srow { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.srow .sn { width: 28px; text-align: right; color: var(--muted); flex: none; }
+.srow.ok .sn::after { content: ' ✓'; color: #0f766e; }
+.srow .sx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.achips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
+.achips .chip { flex: none; }
+.gtbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.gtbl td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.gtbl td:last-child { text-align: right; font-weight: 600; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.two.one { grid-template-columns: minmax(0, 1fr); }
+input[type=date] { min-width: 0; }
 
 /* statistiche */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
@@ -165,14 +191,14 @@ details.grp > summary::-webkit-details-marker { display: none; }
 
 /* navigazione */
 nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; background: var(--bg); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); z-index: 20; }
-nav.tabs button { flex: 1; max-width: 120px; height: 52px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; border-radius: 16px; }
+nav.tabs button { flex: 1; max-width: 130px; height: 58px; border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; font-size: 10.5px; letter-spacing: .02em; }
 nav.tabs button.on { color: var(--text); background: var(--surface2); }
 .fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border: 0; background: var(--accent); color: var(--accent-text); border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 15; }
 
 /* finestre, cassetto, dialoghi */
 #modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 50; height: 100dvh; }
 #modal.open { display: flex; }
-.sheet { background: var(--bg); width: min(640px, 100%); max-height: 92dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
+.sheet { background: var(--bg); width: min(640px, 100%); max-height: 92dvh; overflow-y: auto; overflow-x: hidden; border-radius: 24px 24px 0 0; padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
 @media (min-width: 700px) { #modal { align-items: center; } .sheet { border-radius: 24px; } }
 .sh { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
 .sh h3 { margin: 0; font-family: var(--hand); font-weight: 700; font-size: 38px; line-height: 1; flex: 1; }
@@ -184,7 +210,7 @@ nav.tabs button.on { color: var(--text); background: var(--surface2); }
 .lk button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px; }
 .lk button:last-child { border-bottom: 0; }
 .lk img { width: 34px; height: 50px; object-fit: cover; background: var(--surface2); border-radius: 6px; }
-.taglist { max-height: 40dvh; overflow-y: auto; margin-top: 8px; }
+.taglist { max-height: 46dvh; min-height: 120px; overflow: auto; margin-top: 8px; resize: both; }
 .trow { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 11px 2px; }
 .trow .dot { --h: 200; width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--h) 65% 50%); flex: none; }
 .trow .n { margin-left: auto; color: var(--muted); font-size: 12px; }
@@ -315,6 +341,8 @@ const P = {
   out: '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
   db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  num: '<circle cx="12" cy="12" r="9"/><text x="12" y="16.4" text-anchor="middle" font-size="12.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none">7</text>',
+  inbox: '<path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6h-5a3 3 0 0 1-6 0z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
 const I = (n, s) => '<svg class="ic" viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
@@ -396,7 +424,7 @@ const state = {
   f: { q: '', kind: 'all', tags: [], tagMode: 'all' },
   o: Object.assign({ group: 'none', sort: 'date', undated: true, density: 'ext' }, lsGet('logOpts', {})),
   shown: 150,
-  col: null, cq: '', ckind: 'all', itq: '', ittag: '', itstatus: 'all', reorder: false,
+  col: null, cq: '', ckind: 'all', itq: '', ittag: '', reorder: false, editItem: null, todoKind: 'film', adm: 'elements',
   lv: lsGet('listsView', 'rows'),
   prefs: Object.assign({ posters: true }, lsGet('prefs', {})),
   stat: { kind: 'film', year: 'all' },
@@ -409,8 +437,8 @@ const isAdmin = () => !!(state.user && state.user.id === ADMIN_ID);
 
 /* ---------- accesso e dati ---------- */
 async function boot() {
-  $('#tabs').innerHTML = [['log', 'book', 'Raccoglitore'], ['lists', 'checks', 'Liste'], ['gen', 'dice', 'Panariel']].map(([t, i, l]) =>
-    '<button data-a="tab" data-t="' + t + '" aria-label="' + l + '" title="' + l + '">' + I(i, 26) + '</button>').join('');
+  $('#tabs').innerHTML = [['log', 'book', 'Raccoglitore'], ['lists', 'checks', 'Liste'], ['gen', 'num', 'Panariel']].map(([t, i, l]) =>
+    '<button data-a="tab" data-t="' + t + '" aria-label="' + l + '">' + I(i, 24) + '<span>' + l + '</span></button>').join('');
   $('#fab').innerHTML = I('plus', 26);
   const { data } = await sb.auth.getSession();
   await onSession(data.session);
@@ -440,9 +468,10 @@ async function fetchAll(table) {
   }
   return all;
 }
+const openersOf = (e) => (e.extra && (e.extra.openers || (e.extra.opener ? [e.extra.opener] : []))) || [];
 function prep(e) {
   e.tags = e.tags || []; e.extra = e.extra || {};
-  e._s = fold([e.title, e.creator, e.year, e.place, e.platform, e.tags.join(' '), KIND[e.kind], e.notes, e.extra.country, e.extra.opener, e.extra.festival, e.entry_date].filter((x) => x != null).join(' '));
+  e._s = fold([e.title, e.creator, e.year, e.place, e.platform, e.tags.join(' '), KIND[e.kind], e.notes, e.extra.country, openersOf(e).join(' '), e.extra.festival, e.entry_date].filter((x) => x != null).join(' '));
   return e;
 }
 async function loadData() {
@@ -463,9 +492,9 @@ function pageHead(title, left, extra) {
 }
 
 /* ---------- editor di label (più label insieme, suggerimenti sotto il campo) ---------- */
-function tagEditorHtml(id) {
+function tagEditorHtml(id, ph) {
   return '<div class="tagedit" id="' + id + '"><div class="chips" data-chips></div>' +
-    '<input type="text" data-taginput placeholder="Scrivi una label o più, separate da virgola" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+    '<input type="text" data-taginput placeholder="' + esc(ph || 'Scrivi una label o più, separate da virgola') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
     '<div class="sugg" data-sugg></div></div>';
 }
 function tagEditorInit(id, tags, all) {
@@ -590,8 +619,8 @@ const GROUPS = {
   country: ['Paese del regista', (e) => e.extra.country || '—'],
 };
 function subOf(e) {
-  const who = e.kind === 'concert' ? (e.extra.opener ? 'con ' + e.extra.opener : '') : e.creator;
-  return [who, e.year, e.kind !== 'film' ? KIND[e.kind] : '', e.platform].filter(Boolean).join(' · ');
+  const op = openersOf(e), who = e.kind === 'concert' ? (op.length ? 'con ' + op.join(', ') : '') : e.creator;
+  return [who, e.year, e.kind !== 'film' ? KIND[e.kind] : '', e.platform, e.place].filter(Boolean).join(' · ');
 }
 function rowHtml(e) {
   if (state.o.density === 'cmp') {
@@ -599,7 +628,7 @@ function rowHtml(e) {
       esc([e.kind === 'concert' ? '' : e.creator, e.year].filter(Boolean).join(' · ')) + '</div></div>';
   }
   const dt = e.entry_date ? '<b>' + esc(e.entry_date.slice(8, 10) + '/' + e.entry_date.slice(5, 7)) + '</b>' + esc(e.entry_date.slice(0, 4)) : '<b>—</b>';
-  const pills = (e.place ? placePill(e.place) : '') + e.tags.slice(0, 6).map(pill).join('') + (e.tags.length > 6 ? '<span class="pill" style="--h:0">+' + (e.tags.length - 6) + '</span>' : '');
+  const pills = e.tags.slice(0, 6).map(pill).join('') + (e.tags.length > 6 ? '<span class="pill" style="--h:0">+' + (e.tags.length - 6) + '</span>' : '');
   return '<div class="row" data-a="view-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + '</div>' +
     (subOf(e) ? '<div class="s">' + esc(subOf(e)) + '</div>' : '') + (pills ? '<div class="tg">' + pills + '</div>' : '') + '</div></div>';
 }
@@ -633,11 +662,34 @@ function renderLogResults() {
   if (!r.length) html += '<p class="muted">Nessun elemento con questi filtri.</p>';
   const res = $('#res'); if (res) res.innerHTML = html;
 }
-function refreshLog() { state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
+function refreshLog() { if (state.logSub === 'todo') { renderTodoList(); return; } state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
 function renderLog() {
   if (state.logSub === 'stats') return renderStats();
-  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
+  if (state.logSub === 'todo') return renderTodo();
+  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
   renderLogResults();
+}
+
+/* ---------- Da completare (voci senza label) ---------- */
+const todoList = () => state.log.filter((e) => !e.tags.length).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
+function renderTodo() {
+  const k = state.todoKind || 'film';
+  $('#view').innerHTML = pageHead('Da completare', '<button class="ib" data-a="todo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
+    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui.</p>' +
+    '<div class="kbar">' + [['film', 'film'], ['book', 'book'], ['series', 'tv'], ['concert', 'music']].map(([kk, i]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="todo-kind" data-k="' + kk + '" aria-label="' + KIND[kk] + '">' + I(i, 20) + '</button>').join('') + '</div>' +
+    '<input type="text" id="todo-in" placeholder="Titolo e premi Invio" autocomplete="off"><div id="todo-res"></div>';
+  renderTodoList();
+}
+function renderTodoList() {
+  const r = $('#todo-res'); if (!r) return; const l = todoList();
+  r.innerHTML = '<div class="count">' + l.length + ' da completare</div>' + (l.map((e) => '<div class="row cmp" data-a="view-entry" data-id="' + e.id + '"><div class="t">' + esc(e.title) + '</div><div class="s">' + esc([KIND[e.kind], e.creator, e.year, fmtDate(e.entry_date)].filter(Boolean).join(' · ')) + '</div></div>').join('') || '<p class="muted">Niente da completare.</p>');
+}
+async function todoAdd(title) {
+  title = title.trim(); if (!title) return;
+  const k = state.todoKind || 'film';
+  const { data, error } = await sb.from('log_entries').insert({ kind: k, title, entry_date: new Date().toISOString().slice(0, 10), tags: [], extra: {} }).select().single();
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.log.push(prep(data)); renderTodoList(); toast('Aggiunto');
 }
 
 /* ---------- finestre del Raccoglitore ---------- */
@@ -647,7 +699,6 @@ function openOpts() {
     lsSet('logOpts', state.o); state.shown = 150; renderLogResults();
   };
   openModal(sheetHead('Visualizzazione') +
-    '<label class="f">Vista</label><div class="seg" id="o-dens">' + [['ext', 'Estesa'], ['cmp', 'Compatta']].map(([v, l]) => '<button data-a="dens" data-v="' + v + '" class="' + (state.o.density === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<label class="f">Raggruppa per</label>' + selHtml('o-group', Object.entries(GROUPS).map(([k, v]) => [k, v[0]]), state.o.group, { cb: applyOpts }) +
     '<label class="f">Ordina per</label>' + selHtml('o-sort', [['date', 'Data (più recenti)'], ['date_asc', 'Data (più vecchi)'], ['title', 'Titolo A-Z'], ['year', 'Anno opera (recenti)'], ['year_asc', 'Anno opera (vecchi)']], state.o.sort, { cb: applyOpts }) +
     '<label class="swrow"><span>Mostra anche gli elementi senza data</span><input type="checkbox" class="sw" id="o-undated"' + (state.o.undated ? ' checked' : '') + '></label>' +
@@ -677,7 +728,7 @@ function viewEntry(id, replace) {
   if (u) h += '<img class="poster" src="' + esc(u) + '" alt="">';
   h += '<div class="vt">' + esc(e.title) + '</div><div class="vs">' + esc([e.creator, e.year].filter(Boolean).join(' · ')) + '</div>' +
     kv('Tipologia', esc(KIND[e.kind])) + kv('Data', esc(fmtDate(e.entry_date))) + kv('Piattaforma', esc(e.platform || '')) +
-    kv('Luogo', e.place ? placePill(e.place) : '') + kv('Paese del regista', esc(e.extra.country || '')) + kv('Apertura', esc(e.extra.opener || '')) + kv('Festival', esc(e.extra.festival || ''));
+    kv('Luogo', esc(e.place || '')) + kv('Paese del regista', esc(e.extra.country || '')) + kv('Aperture', esc(openersOf(e).join(', '))) + kv('Festival', esc(e.extra.festival || ''));
   if (e.tags.length) h += '<div class="chips" style="margin-top:14px">' + e.tags.map(pill).join('') + '</div>';
   if (e.notes) h += '<p class="notes">' + esc(e.notes) + '</p>';
   openModal(h, replace ? false : modalOpen());
@@ -689,6 +740,8 @@ function openEntry(id) {
     const k = sv('ed-kind');
     $('#x-film').classList.toggle('hidden', !(k === 'film' || k === 'series'));
     $('#x-concert').classList.toggle('hidden', k !== 'concert');
+    const showPl = (k === 'film' || k === 'series' || k === 'other');
+    $('#x-platform').classList.toggle('hidden', !showPl); $('#row-dp').classList.toggle('one', !showPl);
     $('#lb-title').textContent = k === 'concert' ? 'Artista principale' : k === 'quote' ? 'Citazione' : 'Titolo';
     $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : k === 'concert' ? 'Artista (come sopra)' : 'Autore';
   };
@@ -698,12 +751,12 @@ function openEntry(id) {
     '<label class="f" id="lb-title">Titolo</label><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() +
     '<div class="two"><div><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
     '<div><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
-    '<div class="two"><div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div>' +
-    '<div><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
+    '<div class="two" id="row-dp"><div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div>' +
+    '<div id="x-platform"><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
     '<label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place">' +
     '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
-    '<div id="x-concert" class="two"><div><label class="f">Apertura</label><input type="text" id="ed-opener" value="' + esc(d.extra.opener || '') + '"></div>' +
-    '<div><label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div></div>' +
+    '<div id="x-concert"><label class="f">Aperture (una o più)</label>' + tagEditorHtml('ed-open', 'Scrivi un artista e premi Invio') +
+    '<label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div>' +
     '<label class="f">Label</label>' + tagEditorHtml('ed-tags') +
     '<label class="f">Note</label><textarea id="ed-notes">' + esc(d.notes || '') + '</textarea>' +
     dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
@@ -711,6 +764,7 @@ function openEntry(id) {
     '<button class="btn primary" data-a="save-entry" data-id="' + (e ? e.id : '') + '">Salva</button></div>', modalOpen());
   const sheet = $('.sheet'); sheet._extra = Object.assign({}, d.extra);
   tagEditorInit('ed-tags', d.tags, allTags().map((t) => t[0]));
+  tagEditorInit('ed-open', openersOf(d), [...new Set(state.log.flatMap(openersOf))].sort());
   syncEd();
 }
 async function saveEntry(id) {
@@ -720,11 +774,11 @@ async function saveEntry(id) {
   const extra = Object.assign({}, sheet._extra);
   const setx = (k, v) => { if (v) extra[k] = v; else delete extra[k]; };
   if (kind === 'film' || kind === 'series') setx('country', g('#ed-country'));
-  if (kind === 'concert') { setx('opener', g('#ed-opener')); setx('festival', g('#ed-festival')); }
+  if (kind === 'concert') { const op = tagEditorValue('ed-open'); delete extra.opener; if (op.length) extra.openers = op; else delete extra.openers; setx('festival', g('#ed-festival')); }
   const year = parseInt($('#ed-year').value, 10);
   const row = {
     kind, title, creator: g('#ed-creator') || (kind === 'concert' ? title : null), year: isNaN(year) ? null : year,
-    entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: g('#ed-platform') || null,
+    entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: $('#x-platform').classList.contains('hidden') ? (id ? (state.log.find((x) => x.id === +id) || {}).platform || null : null) : (g('#ed-platform') || null),
     tags: tagEditorValue('ed-tags'), notes: g('#ed-notes') || null, extra,
   };
   const q = id ? sb.from('log_entries').update(row).eq('id', +id) : sb.from('log_entries').insert(row);
@@ -783,26 +837,34 @@ function renderCollection() {
 function renderColControls(c) {
   const tags = allTags(colItems(c.id)).map((t) => t[0]);
   $('#ctl2').innerHTML = '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="itq" placeholder="Filtra voci…" value="' + esc(state.itq) + '" autocomplete="off"></div></div>' +
-    '<div class="two">' + (c.kind === 'ranking' ? '' : selHtml('itstatus', [['all', 'Tutte'], ['todo', 'Da fare'], ['done', 'Fatte']], state.itstatus, { cb: (v) => { state.itstatus = v; renderColItems(c); } })) +
-    (tags.length ? selHtml('ittag', [['', 'Tutte le label']].concat(tags.map((t) => [t, t])), state.ittag, { cb: (v) => { state.ittag = v; renderColItems(c); } }) : '') + '</div>';
+    (tags.length ? selHtml('ittag', [['', 'Tutte le label']].concat(tags.map((t) => [t, t])), state.ittag, { cb: (v) => { state.ittag = v; renderColItems(c); } }) : '');
 }
 function renderColItems(c) {
   const q = fold(state.itq), all = sortedItems(c.id);
-  const items = all.filter((i) => (!q || fold(i.title + ' ' + (i.note || '') + ' ' + i.tags.join(' ')).includes(q)) && (!state.ittag || i.tags.includes(state.ittag)) &&
-    (c.kind === 'ranking' || state.itstatus === 'all' || (state.itstatus === 'done') === !!i.done));
+  const items = all.filter((i) => (!q || fold(i.title + ' ' + (i.note || '') + ' ' + i.tags.join(' ')).includes(q)) && (!state.ittag || i.tags.includes(state.ittag)));
   const rank = c.kind === 'ranking';
-  let html = '<div class="count">' + items.length + ' voci' + (state.reorder ? ' · trascina ' + I('grip', 12).replace('class="ic"', 'class="ic" style="display:inline"') + ' per riordinare' : '') + '</div><div class="ilist">';
+  let html = '<div class="count">' + items.length + ' voci' + (state.reorder ? ' · trascina per riordinare, ✕ per eliminare' : '') + '</div><div class="ilist">';
   html += items.map((i, n) => {
+    if (state.editItem === i.id) {
+      return '<div class="item ied" data-rid="' + i.id + '"><input type="text" id="it-title" value="' + esc(i.title) + '" autocomplete="off">' +
+        '<input type="text" id="it-note" placeholder="Nota" value="' + esc(i.note || '') + '" autocomplete="off">' +
+        '<div class="two"><button type="button" class="btn" data-a="lookup" data-mode="film">' + I('film', 16) + 'Film / serie</button><button type="button" class="btn" data-a="lookup" data-mode="book">' + I('book', 16) + 'Libro</button></div><div id="lkres"></div>' +
+        '<input type="url" id="it-img" placeholder="Immagine (indirizzo)" value="' + esc(i.image_url || '') + '">' + tagEditorHtml('it-tags') +
+        '<div class="actions" style="margin-top:6px"><button class="btn" data-a="cancel-item">Annulla</button><button class="btn primary" data-a="save-item" data-id="' + i.id + '">Salva</button></div></div>';
+    }
     const u = safeUrl(i.image_url);
-    return '<div class="item' + (i.done ? ' done' : '') + '" data-rid="' + i.id + '">' +
-      (rank ? '<span class="pos">' + (n + 1) + '</span>' : '<input type="checkbox" data-done="' + i.id + '"' + (i.done ? ' checked' : '') + '>') +
+    return '<div class="item" data-rid="' + i.id + '">' + (rank ? '<span class="pos">' + (n + 1) + '</span>' : '') +
       (u ? '<div class="thumb" style="background-image:url(\'' + u + '\')"></div>' : '') +
       '<div class="body" data-a="edit-item" data-id="' + i.id + '"><div class="t">' + esc(i.title) + '</div>' + (i.note ? '<div class="s muted small">' + esc(i.note) + '</div>' : '') +
       (i.tags.length ? '<div class="tg" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">' + i.tags.map(pill).join('') + '</div>' : '') + '</div>' +
-      (state.reorder ? '<span class="grip" aria-label="Trascina">' + I('grip', 22) + '</span>' : '') + '</div>';
+      (state.reorder ? '<button class="xdel" data-a="del-item" data-id="' + i.id + '" aria-label="Elimina">' + I('x', 20) + '</button><span class="grip" aria-label="Trascina">' + I('grip', 22) + '</span>' : '') + '</div>';
   }).join('') + '</div>';
   if (!items.length) html += '<p class="muted">Nessuna voce.</p>';
   $('#ires').innerHTML = html;
+  if (state.editItem) {
+    const it = state.items.find((x) => x.id === state.editItem);
+    if (it && $('#it-tags')) { tagEditorInit('it-tags', it.tags, allTags(colItems(c.id)).map((t) => t[0]).concat(allTags().map((t) => t[0])).filter((v, k, a) => a.indexOf(v) === k)); $('#it-title').scrollIntoView({ block: 'center' }); }
+  }
 }
 async function quickAdd(title) {
   const c = state.cols.find((x) => x.id === state.col); if (!c || !title.trim()) return;
@@ -811,46 +873,20 @@ async function quickAdd(title) {
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
   data.tags = data.tags || []; state.items.push(data); renderColControls(c); renderColItems(c);
 }
-function openItem(id) {
-  const c = state.cols.find((x) => x.id === state.col); const i = id ? state.items.find((x) => x.id === +id) : { title: '', note: '', image_url: '', tags: [], done: false, position: null };
-  if (!i) return;
-  const rank = c.kind === 'ranking';
-  openModal(sheetHead(id ? 'Modifica voce' : 'Nuova voce') + '<label class="f">Titolo</label><input type="text" id="it-title" value="' + esc(i.title) + '" autocomplete="off">' +
-    '<div class="two"><button type="button" class="btn" data-a="lookup" data-mode="film" style="margin-top:8px">' + I('film', 16) + 'Film / serie</button><button type="button" class="btn" data-a="lookup" data-mode="book" style="margin-top:8px">' + I('book', 16) + 'Libro</button></div><div id="lkres"></div>' +
-    '<label class="f">Nota</label><textarea id="it-note">' + esc(i.note || '') + '</textarea>' +
-    '<label class="f">Immagine (indirizzo)</label><input type="url" id="it-img" value="' + esc(i.image_url || '') + '" placeholder="https://…">' +
-    (id && rank ? '<label class="f">Posizione</label><input type="number" id="it-pos" value="' + esc(i.position == null ? '' : i.position) + '">' : '') +
-    (!rank ? '<label class="swrow"><span>Fatto / visto</span><input type="checkbox" class="sw" id="it-done"' + (i.done ? ' checked' : '') + '></label>' : '') +
-    '<label class="f">Label</label>' + tagEditorHtml('it-tags') +
-    '<div class="actions">' + (id ? '<button class="btn danger" data-a="del-item" data-id="' + id + '">Elimina</button>' : '') + '<button class="btn primary" data-a="save-item" data-id="' + (id || '') + '">Salva</button></div>');
-  tagEditorInit('it-tags', i.tags, allTags(colItems(c.id)).map((t) => t[0]).concat(allTags().map((t) => t[0])).filter((v, k, a) => a.indexOf(v) === k));
-}
 async function saveItem(id) {
-  const c = state.cols.find((x) => x.id === state.col), rank = c.kind === 'ranking';
-  const i = id ? state.items.find((x) => x.id === +id) : null;
+  const c = state.cols.find((x) => x.id === state.col), i = state.items.find((x) => x.id === +id); if (!i) return;
   const title = $('#it-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
   const row = { title, note: $('#it-note').value.trim() || null, image_url: $('#it-img').value.trim() || null, tags: tagEditorValue('it-tags') };
-  if (i) {
-    const pos = rank && $('#it-pos') ? parseInt($('#it-pos').value, 10) : i.position;
-    row.position = isNaN(pos) ? null : pos; row.done = rank ? i.done : $('#it-done').checked;
-  } else { row.collection_id = c.id; row.position = Math.max(0, ...colItems(c.id).map((x) => x.position || 0)) + 1; row.done = rank ? false : $('#it-done').checked; }
-  const q = i ? sb.from('collection_items').update(row).eq('id', +id) : sb.from('collection_items').insert(row);
-  const { data, error } = await q.select().single();
+  const { data, error } = await sb.from('collection_items').update(row).eq('id', +id).select().single();
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
-  data.tags = data.tags || [];
-  if (i) state.items[state.items.findIndex((x) => x.id === +id)] = data; else state.items.push(data);
-  closeModal(); renderColControls(c); renderColItems(c);
+  data.tags = data.tags || []; state.items[state.items.findIndex((x) => x.id === +id)] = data;
+  state.editItem = null; renderColControls(c); renderColItems(c);
 }
 async function deleteItem(id) {
   if (!(await ask({ title: 'Eliminare la voce?', ok: 'Elimina', danger: true }))) return;
   const { error } = await sb.from('collection_items').delete().eq('id', +id);
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
-  state.items = state.items.filter((x) => x.id !== +id); closeModal(); const c = state.cols.find((x) => x.id === state.col); renderColControls(c); renderColItems(c);
-}
-async function toggleDone(id, v) {
-  const { error } = await sb.from('collection_items').update({ done: v }).eq('id', +id);
-  if (error) { toast('Non riuscito: ' + error.message, true); return; }
-  state.items.find((x) => x.id === +id).done = v; renderColItems(state.cols.find((x) => x.id === state.col));
+  state.items = state.items.filter((x) => x.id !== +id); const c = state.cols.find((x) => x.id === state.col); renderColControls(c); renderColItems(c);
 }
 async function persistOrder(ids) {
   const c = state.cols.find((x) => x.id === state.col), upd = [];
@@ -927,7 +963,22 @@ function bars(title, pairs, limit) {
   return '<div class="panel" style="--c:' + col + '"><h3>' + esc(title) + '</h3>' + rows.map((r, bi) =>
     '<button class="hb" data-a="bar" data-c="' + ci + '" data-b="' + bi + '"><div class="hl"><span>' + esc(r[0]) + '</span><b>' + r[1] + '</b></div><div class="trk"><div class="fill" style="width:' + Math.max(2, Math.round(r[1] / max * 100)) + '%"></div></div></button>').join('') + '</div>';
 }
-function cols(title, pairs) {
+function colsInner(ci, pairs) {
+  const max = Math.max(1, ...pairs.map((r) => r[1]));
+  return '<div class="cols">' + pairs.map((r, bi) => '<button class="colb" data-a="bar" data-c="' + ci + '" data-b="' + bi + '"><span class="cv">' + (r[1] || '') + '</span><span class="cb" style="height:' + Math.round(r[1] / max * 100) + 'px"></span><span>' + esc(r[0]) + '</span></button>').join('') + '</div>';
+}
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+function yearChart(title, dated) {
+  const years = byKeyAsc(countBy(dated, (e) => e.entry_date.slice(0, 4))).reverse(); if (!years.length) return '';
+  const ci = charts.push({ title, rows: years }) - 1, max = Math.max(...years.map((r) => r[1])), col = PALETTE[ci % PALETTE.length];
+  return '<div class="panel" style="--c:' + col + '"><h3>' + esc(title) + '</h3>' + years.map((r, bi) => {
+    const months = MONTHS.map((m, i) => { const v = r[2].filter((e) => +e.entry_date.slice(5, 7) === i + 1); return [m, v.length, v]; });
+    const cj = charts.push({ title: title + ' · ' + r[0], rows: months }) - 1, id = 'ym-' + ci + '-' + bi;
+    return '<button class="hb" data-a="yr" data-id="' + id + '"><div class="hl"><span>' + esc(r[0]) + '</span><b>' + r[1] + ' ▾</b></div><div class="trk"><div class="fill" style="width:' + Math.max(2, Math.round(r[1] / max * 100)) + '%"></div></div></button>' +
+      '<div class="ymb hidden" id="' + id + '">' + colsInner(cj, months) + '<button class="chip" data-a="bar" data-c="' + ci + '" data-b="' + bi + '" style="margin:6px 0">Vedi i ' + r[1] + ' elementi</button></div>';
+  }).join('') + '</div>';
+}
+function colsOld(title, pairs) {
   if (!pairs.length) return '';
   const ci = charts.push({ title, rows: pairs }) - 1, max = Math.max(1, ...pairs.map((r) => r[1])), col = PALETTE[ci % PALETTE.length];
   return '<div class="panel" style="--c:' + col + '"><h3>' + esc(title) + '</h3><div class="cols">' + pairs.map((r, bi) =>
@@ -952,24 +1003,20 @@ function renderStats() {
   html += '<div class="cards"><div class="stat"><b>' + data.length + '</b><span>' + KIND[s.kind] + (s.year === 'all' ? '' : ' nel ' + s.year) + '</span></div>' +
     '<div class="stat"><b>' + new Set(data.map((e) => e.creator).filter(Boolean)).size + '</b><span>' + (s.kind === 'book' ? 'autori' : s.kind === 'concert' ? 'artisti' : 'registi') + '</span></div>' +
     '<div class="stat"><b>' + (s.year === 'all' ? undated : withDate) + '</b><span>' + (s.year === 'all' ? 'senza data' : 'con data') + '</span></div></div>';
-  const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const dated = data.filter((e) => e.entry_date);
-  const perYear = byKeyAsc(countBy(dated, (e) => e.entry_date.slice(0, 4)));
-  const perMonth = MONTHS.map((m, i) => { const v = dated.filter((e) => +e.entry_date.slice(5, 7) === i + 1); return [m, v.length, v]; });
   const decade = (e) => (e.year ? Math.floor(e.year / 10) * 10 + '-' + (Math.floor(e.year / 10) * 10 + 9) : null);
   if (s.kind === 'film' || s.kind === 'series') {
     html += bars('Per regista', byCount(countBy(data, (e) => e.creator)), 15) +
-      (s.year === 'all' ? cols('Per anno di visione', perYear) : '') +
-      cols(s.year === 'all' ? 'Per mese (tutti gli anni)' : 'Per mese', perMonth) +
+      yearChart('Per anno di visione', dated) +
       bars('Per decennio dell\'opera', byKeyAsc(countBy(data, decade)), 20) +
       bars('Per paese del regista', byCount(countBy(data, (e) => e.extra.country)), 15) +
       bars('Per piattaforma', byCount(countBy(data, (e) => e.platform)), 12) +
       bars('Label più usate', byCount(countTags(data)), 15);
   } else if (s.kind === 'book') {
-    html += bars('Per autore', byCount(countBy(data, (e) => e.creator)), 15) + (s.year === 'all' ? cols('Per anno di lettura', perYear) : '') +
+    html += bars('Per autore', byCount(countBy(data, (e) => e.creator)), 15) + yearChart('Per anno di lettura', dated) +
       bars('Per decennio di pubblicazione', byKeyAsc(countBy(data, decade)), 20);
   } else if (s.kind === 'concert') {
-    html += bars('Per artista', byCount(countBy(data, (e) => e.title)), 15) + (s.year === 'all' ? cols('Per anno', perYear) : cols('Per mese', perMonth)) +
+    html += bars('Per artista', byCount(countBy(data, (e) => e.title)), 15) + yearChart('Per anno', dated) +
       bars('Per luogo', byCount(countBy(data, (e) => e.place)), 12) + bars('Per festival', byCount(countBy(data, (e) => e.extra.festival)), 12);
   }
   if (!data.length) html += '<p class="muted">Nessun dato.</p>';
@@ -992,9 +1039,10 @@ function applyAppTheme(t) {
   const r = document.documentElement.style, ok = (v) => /^#[0-9a-fA-F]{6}$/.test(v || '');
   if (ok(t.bg)) r.setProperty('--bg', t.bg);
   if (ok(t.fg)) r.setProperty('--text', t.fg);
-  if (ok(t.bg)) { const n = parseInt(t.bg.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; r.colorScheme = lum < 0.5 ? 'dark' : 'light'; const m = $('#themeColor'); if (m) m.setAttribute('content', t.bg); }
+  if (ok(t.bg)) { const n = parseInt(t.bg.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; r.colorScheme = lum < 0.5 ? 'dark' : 'light'; const m = $('#themeColor'); if (m) m.setAttribute('content', t.bg);
+    try { const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar; if (NATIVE && SB) SB.setStyle({ style: lum < 0.5 ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) { /* plugin assente */ } }
 }
-(function () { const c = lsGet('themeCache', null); if (c) applyAppTheme(c); })();
+(function () { applyAppTheme(lsGet('themeCache', null) || { bg: '#ffffff', fg: '#000000' }); })();
 async function loadTheme() {
   let saved = {};
   try { const { data } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle(); if (data && data.value) saved = data.value; } catch (e) { /* tabella assente */ }
@@ -1039,13 +1087,7 @@ function elName(e) {
 function renderGen() {
   const g = state.gen, admin = isAdmin();
   if (!admin) g.sub = 'play';
-  if (g.sub === 'items') {
-    $('#view').innerHTML = pageHead('Elementi', '<button class="ib" data-a="gback" aria-label="Indietro">' + I('back', 24) + '</button>') +
-      '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="gq" placeholder="Cerca per nome, testo, link…" value="' + esc(g.q) + '" autocomplete="off"></div></div>' +
-      '<div class="chips" id="gcats"></div><div id="gres"><p class="muted">Caricamento…</p></div>';
-    loadElements().then(renderElementList).catch((e) => toast('Errore: ' + e.message, true));
-    return;
-  }
+  if (g.sub === 'items') { renderAdmin(); return; }
   $('#view').innerHTML = pageHead('Panariel', '', admin ? '<button class="ib" data-a="gitems" aria-label="Elementi">' + I('db', 22) + '</button>' : '') +
     '<div class="gen"><button class="shake" data-a="gen-next" aria-label="Scuoti"><img id="shimg" src="logo.png" alt="Scuoti Panariel"></button><p class="hint">tocca per scuotere</p><div id="genout"></div></div>';
   genNext().catch((e) => toast('Errore: ' + e.message, true));
@@ -1053,7 +1095,8 @@ function renderGen() {
 function renderElementList() {
   const g = state.gen; if (!g.els || !$('#gres')) return; const q = fold(g.q);
   const broken = g.els.filter((e) => e.broken).length;
-  $('#gcats').innerHTML = [['all', 'Tutte'], ...Object.entries(CAT), ['broken', 'Link rotti (' + broken + ')']].map(([k, l]) => '<button class="chip' + (g.cat === k ? ' on' : '') + '" data-a="gcat" data-k="' + k + '">' + esc(l) + '</button>').join('');
+  const cnt = (k) => g.els.filter((e) => catOf(e.type) === k).length;
+  if ($('#gcats')) $('#gcats').innerHTML = [['all', 'Tutti', g.els.length], ...Object.entries(CAT).map(([k, l]) => [k, l, cnt(k)]), ['broken', 'Da controllare', broken]].map(([k, l, n]) => '<button class="' + (g.cat === k ? 'on' : '') + '" data-a="gcat" data-k="' + k + '"><b>' + n + '</b><span>' + esc(l) + '</span></button>').join('');
   const list = g.els.filter((e) => (g.cat === 'all' || (g.cat === 'broken' ? e.broken : catOf(e.type) === g.cat)) && (!q || fold(elName(e) + ' ' + JSON.stringify(e.content)).includes(q))).sort((a, b) => b.id - a.id);
   $('#gres').innerHTML = '<div class="count">' + list.length + ' di ' + g.els.length + ' elementi</div>' + list.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '" data-a="edit-element" data-id="' + e.id + '"><span class="id">#' + e.id + '</span><span class="nm">' + esc(elName(e)) + '</span><span class="ct">' + CAT[catOf(e.type)] + '</span></div>').join('');
 }
@@ -1158,6 +1201,98 @@ async function deleteElement(id) {
   state.gen.els = state.gen.els.filter((x) => x.id !== +id); state.gen.remaining = []; closeModal(); toast('Eliminato'); renderElementList();
 }
 
+/* ---------- Pannello admin (dentro l'app) ---------- */
+const SMORFIA = [[1,"L'Italia","L'Italia"],[2,"La bambina","'A piccerella"],[3,"La gatta","'A jatta"],[4,"Il maiale","'O puorco"],[5,"La mano","'A mana"],[6,"Quella che guarda verso terra","Chella ca guarda nderra"],[7,"Il vaso di creta","'O vasetto"],[8,"La Madonna","'A Madonna (pronunciato \"Maronna\")"],[9,"La figliolanza","'A figliata"],[10,"I fagioli","'E fasule"],[11,"I topolini","'E surice"],[12,"Il soldato","'E surdate"],[13,"Sant'Antonio","Sant'Antuono"],[14,"L'ubriaco","'O 'mbriaco"],[15,"Il ragazzo","'O guaglione"],[16,"Il culo","'O culo"],[17,"La sfortuna","'A disggrazia"],[18,"Il sangue","'O sanghe"],[19,"La risata","'A resata"],[20,"La festa","'A festa"],[21,"La donna nuda","'A femmena annuda (pronunciato \"annura\")"],[22,"Il pazzo","'O pazzo"],[23,"Lo scemo","'O scemo"],[24,"Le guardie","'E Gguardie"],[25,"Natale","Natale"],[26,"La piccola Anna","Nanninella"],[27,"Il pitale","'O càntaro"],[28,"I seni","'E zizze"],[29,"Il padre dei bambini","'O pate d''e ccriature"],[30,"Le palle del tenente","'E palle d''o tenente"],[31,"Il padrone di casa","'O patrone 'e casa"],[32,"Il capitone","'O capitone"],[33,"Gli anni di Cristo","L'anne 'e Cristo"],[34,"La testa","'A capa"],[35,"L'uccellino","L'aucielle"],[36,"Le nacchere","'E castagnelle"],[37,"Il monaco","'O monaco"],[38,"Le botte","'E mazzate"],[39,"Il cappio al collo","'A funa 'nganna"],[40,"La noia","'A paposcia"],[41,"Il coltello","'O curtiello"],[42,"Il caffè","'O ccafè"],[43,"La donna al balcone","Onna ô balcone"],[44,"La prigione","'E cancelle"],[45,"Il vino buono","'O vino bbuono"],[46,"Il denaro","'E denare"],[47,"Il morto","'O muorto"],[48,"Il morto che parla","'O muorto che pparla"],[49,"La carne","'O piezzo 'e carne"],[50,"Il pane","'O ppane"],[51,"Il giardino","'O ciardino"],[52,"La mamma","'A mamma"],[53,"Il vecchio","'O viecchio"],[54,"Il cappello","'O cappiello"],[55,"La musica","'A musica"],[56,"La caduta","'A caduta"],[57,"Il gobbo","'O scartellato"],[58,"Il pacco","'O paccotto"],[59,"I peli","'E pile"],[60,"Il lamento","'O lamiento"],[61,"Il cacciatore","'O cacciatore"],[62,"Il morto ammazzato","'O muorto accise"],[63,"La sposa","'A sposa"],[64,"La marsina","'A sciammerìa"],[65,"Il pianto","'O chianto"],[66,"Le due zitelle","'E ddoje zetelle"],[67,"Il totano nella chitarra","'O purpo into'â chitarra"],[68,"La zuppa cotta","'A zuppa cotta"],[69,"Sottosopra","sott'e 'ncoppa"],[70,"Il palazzo","'O palazzo"],[71,"L'uomo di merda","L'ommo 'e mmerda"],[72,"Lo stupore","'A maraviglia"],[73,"L'ospedale","'O spitale"],[74,"La grotta","'A rotta"],[75,"Pulcinella","Pulecenella"],[76,"La fontana","'A funtana"],[77,"I diavoli","'E riavulille"],[78,"La bella figliola","'A bella figliola"],[79,"Il ladro","'O mariuolo"],[80,"La bocca","'A vocca"],[81,"I fiori","'E sciure"],[82,"La tavola imbandita","'A tavula 'mbandita"],[83,"Il maltempo","'O maletiempo"],[84,"La chiesa","'A chiesa"],[85,"Le anime del Purgatorio","Ll'aneme d''o priatorio"],[86,"La bottega","'A puteca"],[87,"I pidocchi","'E perucchie"],[88,"I caciocavalli","'E casecavalle"],[89,"La vecchia","'A vecchia"],[90,"La paura","'A paura"]];
+const TYPE_CAT = { text: 'Testo', video: 'Video', image: 'Immagine', playlist: 'Playlist', 'spotify-song': 'Song', streetview: 'Street View' };
+const ADM_TABS = [['elements', 'db', 'Elementi'], ['smorfia', 'num', 'Smorfia'], ['diag', 'checks', 'Diagnostica'], ['log', 'chart', 'Log']];
+function renderAdmin() {
+  $('#view').innerHTML = pageHead('Admin', '<button class="ib" data-a="gback" aria-label="Indietro">' + I('back', 24) + '</button>') +
+    '<div class="achips">' + ADM_TABS.map(([k, i, l]) => '<button class="chip' + (state.adm === k ? ' on' : '') + '" data-a="atab" data-k="' + k + '">' + I(i, 16) + l + '</button>').join('') + '</div><div id="abody"><p class="muted">Caricamento…</p></div>';
+  loadElements().then(renderAdminBody).catch((e) => toast('Errore: ' + e.message, true));
+}
+function renderAdminBody() {
+  if (!$('#abody')) return;
+  ({ elements: admElements, smorfia: admSmorfia, diag: admDiag, log: admLog })[state.adm]();
+}
+function admElements() {
+  const g = state.gen;
+  $('#abody').innerHTML = '<div class="pv" id="gcats"></div><div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="gq" placeholder="Cerca per nome, testo, link, id…" value="' + esc(g.q) + '" autocomplete="off"></div></div><div id="gres"></div>';
+  renderElementList();
+}
+function admSmorfia() {
+  $('#abody').innerHTML = '<p class="hint" style="margin:0 0 6px">Il segno ✓ compare quando un elemento è collegato a quel numero (campo "Elemento Smorfia").</p><div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="smq" placeholder="Cerca per numero, italiano o napoletano…" value="' + esc(state.smq || '') + '" autocomplete="off"></div></div><div id="sres"></div>';
+  drawSmorfia();
+}
+function drawSmorfia() {
+  const q = fold(state.smq || ''), linked = {};
+  state.gen.els.forEach((el) => { if (el.smorfia_number) (linked[el.smorfia_number] = linked[el.smorfia_number] || []).push(el); });
+  const list = SMORFIA.filter((s) => !q || String(s[0]).includes(q) || fold(s[1]).includes(q) || fold(s[2]).includes(q));
+  const ok = SMORFIA.filter((s) => linked[s[0]]).length;
+  $('#sres').innerHTML = '<div class="count">' + ok + ' di 90 collegati</div>' + list.map((s) => {
+    const m = linked[s[0]] || [];
+    return '<div class="srow' + (m.length ? ' ok' : '') + '"' + (m.length ? ' data-a="edit-element" data-id="' + m[0].id + '" style="cursor:pointer"' : '') + '><span class="sn">' + s[0] + '</span><span class="sx">' + esc(s[1]) + (s[2] !== s[1] ? '<br><span class="muted small">' + esc(s[2]) + '</span>' : '') + (m.length ? '<br><span class="small">' + m.map((e) => '#' + e.id + ' ' + esc(e.content_name || '')).join(', ') + '</span>' : '') + '</span></div>';
+  }).join('');
+}
+function admDiag() {
+  $('#abody').innerHTML = '<button class="btn block" data-a="scan">Verifica link</button><p class="hint" id="scanSt">Controlla video, immagini, playlist e canzoni. Le Street View non sono verificabili.</p>' +
+    '<label class="swrow"><span>Mostra tutti, non solo quelli da controllare</span><input type="checkbox" class="sw" id="diag-all"' + (state.diagAll ? ' checked' : '') + '></label><div id="dres"></div>';
+  $('#diag-all').addEventListener('change', (e) => { state.diagAll = e.target.checked; drawDiag(); });
+  drawDiag();
+}
+function drawDiag() {
+  const l = state.gen.els.filter((e) => state.diagAll || e.broken).sort((a, b) => b.id - a.id);
+  $('#dres').innerHTML = '<div class="count">' + l.length + ' elementi</div>' + (l.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '"><span class="id">#' + e.id + '</span><span class="nm" data-a="edit-element" data-id="' + e.id + '">' + esc(elName(e)) + '<br><span class="muted small">' + CAT[catOf(e.type)] + (e.checked_at ? ' · verificato ' + fmtDate(e.checked_at.slice(0, 10)) : ' · mai verificato') + '</span></span>' +
+    '<button class="chip" data-a="tgl-broken" data-id="' + e.id + '">' + (e.broken ? 'Segna ok' : 'Segna rotto') + '</button></div>').join('') || '<p class="muted">Nessun elemento da controllare.</p>');
+}
+const ytId = (u) => { const m = String(u || '').match(/\/embed\/([^?&]+)/); return m ? m[1] : null; };
+async function checkYoutube(u) { const id = ytId(u); if (!id) return false; try { return (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).ok; } catch (e) { return false; } }
+async function checkSpotify(raw, kind) { try { return (await fetch('https://embed.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + kind + '/' + String(raw).split('?')[0]))).ok; } catch (e) { return false; } }
+const checkImage = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = u; });
+async function scanLinks() {
+  const st = $('#scanSt'), btn = $('[data-a=scan]'); btn.disabled = true;
+  const chk = state.gen.els.filter((e) => ['video', 'text-video', 'image', 'text-image', 'playlist', 'text-playlist', 'spotify-song', 'text-spotify-song'].includes(e.type));
+  let done = 0, bad = 0;
+  for (const el of chk) {
+    done++; if ($('#scanSt')) $('#scanSt').textContent = 'Verifico ' + done + ' di ' + chk.length + '…';
+    const m = Array.isArray(el.content) ? el.content[1] : el.content; let ok = true;
+    if (el.type.endsWith('video')) ok = await checkYoutube(m); else if (el.type.endsWith('image')) ok = await checkImage(m);
+    else if (el.type.endsWith('playlist')) ok = await checkSpotify(m, 'playlist'); else ok = await checkSpotify(m, 'track');
+    if (!ok) bad++;
+    const now = new Date().toISOString();
+    await sb.from('elements').update({ broken: !ok, checked_at: now }).eq('id', el.id); el.broken = !ok; el.checked_at = now;
+    await new Promise((r) => setTimeout(r, 200));
+    if (!$('#scanSt')) return;
+  }
+  st.textContent = 'Fatto: ' + bad + ' da controllare su ' + chk.length + ' verificati.'; btn.disabled = false; drawDiag();
+}
+async function toggleBroken(id) {
+  const el = state.gen.els.find((x) => x.id === +id); if (!el) return;
+  const { error } = await sb.from('elements').update({ broken: !el.broken, checked_at: new Date().toISOString() }).eq('id', el.id);
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  el.broken = !el.broken; drawDiag();
+}
+function isoWeek(day) {
+  const d = new Date(day + 'T00:00:00'), date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - n + 3); const ft = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  return date.getUTCFullYear() + '-W' + String(1 + Math.round(((date - ft) / 86400000 - 3 + ((ft.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0');
+}
+function groupKey(iso, g) { const d = iso.slice(0, 10); return g === 'month' ? iso.slice(0, 7) : g === 'year' ? iso.slice(0, 4) : g === 'week' ? isoWeek(d) : d; }
+function groupLabel(k, g) { if (g === 'day') return fmtDate(k); if (g === 'month') { const [y, m] = k.split('-'); return new Date(y, m - 1, 1).toLocaleDateString('it-IT', { year: 'numeric', month: 'long' }); } return k; }
+function admLog() {
+  const G = state.logG || 'month';
+  $('#abody').innerHTML = '<label class="f" style="margin-top:4px">Conta elementi in un periodo</label><div class="two"><input type="date" id="lg-from" value="' + esc(state.logFrom || '') + '"><input type="date" id="lg-to" value="' + esc(state.logTo || '') + '"></div>' +
+    '<button class="btn block" style="margin-top:8px" data-a="log-count">Conta nel periodo</button><p class="hint" id="lg-res"></p>' +
+    '<label class="f">Elementi per periodo</label><div class="seg">' + [['day', 'Giorno'], ['week', 'Settimana'], ['month', 'Mese'], ['year', 'Anno']].map(([k, l]) => '<button data-a="lgroup" data-k="' + k + '" class="' + (G === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><table class="gtbl" id="lg-tbl" style="margin-top:10px"></table>';
+  const per = {}; state.gen.els.forEach((e) => { if (e.created_at) { const k = groupKey(e.created_at, G); per[k] = (per[k] || 0) + 1; } });
+  $('#lg-tbl').innerHTML = Object.keys(per).sort().reverse().map((k) => '<tr><td>' + esc(groupLabel(k, G)) + '</td><td>' + per[k] + '</td></tr>').join('') || '<tr><td>Nessun dato.</td></tr>';
+}
+function logCount() {
+  const from = $('#lg-from').value, to = $('#lg-to').value; state.logFrom = from; state.logTo = to;
+  if (!from && !to) { $('#lg-res').textContent = 'Scegli almeno una data.'; return; }
+  const n = state.gen.els.filter((e) => e.created_at && (!from || e.created_at.slice(0, 10) >= from) && (!to || e.created_at.slice(0, 10) <= to)).length;
+  $('#lg-res').textContent = n + ' elementi caricati nel periodo.';
+}
+
 /* ---------- Pannello utente (cassetto laterale) ---------- */
 let drawerOv = null;
 function drawerHtml() {
@@ -1165,7 +1300,8 @@ function drawerHtml() {
   const row = (a, ic, t, sub, ch) => '<button class="dr" data-a="' + a + '">' + I(ic, 22) + '<span class="tx">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (ch === false ? '' : '<span class="ch">' + I('chev', 18) + '</span>') + '</button>';
   return '<div class="dh"><div class="av">' + esc((em[0] || 'P').toUpperCase()) + '</div><div class="who">' + esc(em.split('@')[0]) + '<div class="muted small" style="font-weight:400">' + esc(em) + '</div></div>' +
     '<button class="x" data-a="close-drawer" aria-label="Chiudi">' + I('x', 22) + '</button></div>' +
-    (adm ? '<div class="dgroup">Sito</div>' + row('dr-theme', 'palette', 'Aspetto del sito', 'Font, colori e dimensioni') + row('dr-elements', 'db', 'Elementi del generatore', 'Aggiungi, modifica, link rotti') + row('dr-admin', 'ext', 'Pannello admin completo', 'Pivot e conteggi, si apre nel browser', false) : '') +
+    '<div class="dgroup">Raccoglitore</div>' + row('dr-todo', 'inbox', 'Da completare', todoList().length + ' voci senza label') +
+    (adm ? '<div class="dgroup">Sito</div>' + row('dr-theme', 'palette', 'Aspetto del sito', 'Font, colori e dimensioni') + row('dr-admin', 'db', 'Pannello admin', 'Elementi, Smorfia, diagnostica, log') : '') +
     '<div class="dgroup">App</div>' + row('dr-prefs', 'sliders', 'Preferenze', 'Locandine nelle schede') + row('dr-tmdb', 'key', 'Chiave TMDB', 'Per cercare film e serie') + row('dr-export', 'dl', 'Copia dei dati', 'Scarica un file JSON', false) +
     '<div class="dgroup">Account</div>' + row('dr-logout', 'out', 'Esci', '', false);
 }
@@ -1237,7 +1373,7 @@ function render() {
 function nativeBack() {
   if (ovs.length) { history.back(); return; }
   if (state.tab === 'gen' && state.gen.sub === 'items') { state.gen.sub = 'play'; render(); return; }
-  if (state.tab === 'log' && state.logSub === 'stats') { state.logSub = 'list'; render(); return; }
+  if (state.tab === 'log' && state.logSub !== 'list') { state.logSub = 'list'; render(); return; }
   if (state.tab === 'lists' && state.col) { state.col = null; state.reorder = false; render(); return; }
   if (state.tab !== 'log') { state.tab = 'log'; render(); return; }
   const A = window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (A && A.exitApp) A.exitApp();
@@ -1257,10 +1393,10 @@ const actions = {
     if (error) $('#lgMsg').textContent = error.message;
   },
   'toggle-email': () => $('#emailForm').classList.toggle('hidden'),
-  tab: (el) => { state.tab = el.dataset.t; state.col = null; state.reorder = false; state.gen.sub = 'play'; state.logSub = 'list'; render(); },
+  tab: (el) => { state.tab = el.dataset.t; state.col = null; state.editItem = null; state.reorder = false; state.gen.sub = 'play'; state.logSub = 'list'; render(); },
   fab: () => {
     if (state.tab === 'log') openEntry(null); else if (state.tab === 'gen') openElement(null);
-    else if (state.col) openItem(null); else openNewCollection();
+    else if (state.col) { const q = $('#quick'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } } else openNewCollection();
   },
   close: () => closeModal(),
   drawer: () => openDrawer(),
@@ -1325,21 +1461,31 @@ const actions = {
     $('#th-size').value = d.textSize; $('#th-bg').value = d.bg; $('#th-fg').value = d.fg; updateThemePreview();
   },
   'dr-theme': () => openTheme(),
-  'dr-elements': () => { closeDrawer(); state.tab = 'gen'; state.gen.sub = 'items'; render(); },
-  'dr-admin': () => openExternal('https://www.panariel.com/admin.html'),
+  'dr-admin': () => { closeDrawer(); state.tab = 'gen'; state.gen.sub = 'items'; render(); },
+  'dr-todo': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'todo'; render(); },
+  'dens-toggle': () => { state.o.density = state.o.density === 'cmp' ? 'ext' : 'cmp'; lsSet('logOpts', state.o); renderLog(); },
+  'todo-close': () => { state.logSub = 'list'; render(); },
+  'todo-kind': (el) => { state.todoKind = el.dataset.k; document.querySelectorAll('[data-a=todo-kind]').forEach((b) => b.classList.toggle('on', b === el)); },
+  yr: (el) => { const b = document.getElementById(el.dataset.id); if (b) b.classList.toggle('hidden'); },
+  atab: (el) => { state.adm = el.dataset.k; renderAdmin(); },
+  scan: () => scanLinks(),
+  'tgl-broken': (el) => toggleBroken(el.dataset.id),
+  'log-count': () => logCount(),
+  lgroup: (el) => { state.logG = el.dataset.k; logCount(); admLog(); },
   'dr-prefs': () => openPrefs(),
   'dr-tmdb': () => openTmdb(),
   'dr-export': () => exportData(),
   'dr-logout': async () => { if (await ask({ title: 'Uscire?', ok: 'Esci' })) { closeDrawer(); await sb.auth.signOut(); } },
   ckind: (el) => { state.ckind = el.dataset.k; renderLists(); },
-  'open-col': (el) => { state.col = +el.dataset.id; state.itq = ''; state.ittag = ''; state.itstatus = 'all'; state.reorder = false; render(); },
-  back: () => { state.col = null; state.reorder = false; render(); },
+  'open-col': (el) => { state.col = +el.dataset.id; state.itq = ''; state.ittag = ''; state.reorder = false; state.editItem = null; render(); },
+  back: () => { state.col = null; state.reorder = false; state.editItem = null; render(); },
   lview: (el) => { state.lv = el.dataset.v; lsSet('listsView', state.lv); renderLists(); },
   reorder: () => {
-    if (!state.reorder && (state.itq || state.ittag || state.itstatus !== 'all')) { toast('Togli i filtri per riordinare', true); return; }
+    if (!state.reorder && (state.itq || state.ittag)) { toast('Togli i filtri per riordinare', true); return; }
     state.reorder = !state.reorder; renderCollection();
   },
-  'edit-item': (el) => openItem(el.dataset.id),
+  'edit-item': (el) => { if (state.reorder) return; state.editItem = +el.dataset.id; renderColItems(state.cols.find((x) => x.id === state.col)); },
+  'cancel-item': () => { state.editItem = null; renderColItems(state.cols.find((x) => x.id === state.col)); },
   'save-item': (el) => saveItem(el.dataset.id),
   'del-item': (el) => deleteItem(el.dataset.id),
   'save-col': () => saveCollection(),
@@ -1352,19 +1498,19 @@ const actions = {
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]'); if (!el) return;
-  if (e.target.matches('[data-done]')) return;
   const fn = actions[el.dataset.a]; if (fn) fn(el, e);
 });
-document.addEventListener('change', (e) => { const t = e.target; if (t.dataset && t.dataset.done) toggleDone(t.dataset.done, t.checked); });
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'q') { state.f.q = t.value; state.shown = 150; renderLogResults(); }
   else if (t.id === 'cq') { state.cq = t.value; $('#cres').innerHTML = colsHtml(); }
   else if (t.id === 'gq') { state.gen.q = t.value; renderElementList(); }
   else if (t.id && t.id.startsWith('th-') && $('#th-prev')) updateThemePreview();
+  else if (t.id === 'smq') { state.smq = t.value; drawSmorfia(); }
   else if (t.id === 'itq') { state.itq = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'todo-in') { e.preventDefault(); const v = e.target.value; e.target.value = ''; todoAdd(v); }
   if (e.key === 'Enter' && e.target.id === 'quick') { e.preventDefault(); const v = e.target.value; e.target.value = ''; quickAdd(v); }
 });
 $('#emailForm').addEventListener('submit', async (e) => {
