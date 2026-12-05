@@ -199,7 +199,11 @@ div.hit, .hit { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-he
 .ed label.f { margin: 10px 0 4px; }
 .ed textarea { min-height: 56px; }
 .ed .sugg { max-height: 190px; margin-top: 6px; }
-.tdr { display: flex; align-items: center; gap: 8px; }
+.row.tdr, .tdr { display: flex; align-items: center; gap: 10px; }
+.mth { width: 36px; height: 52px; object-fit: cover; border-radius: 6px; flex: none; background: var(--surface2); }
+.acm { position: fixed; z-index: 400; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.14); overflow: hidden; padding: 4px; }
+.aci { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); padding: 10px 12px; border-radius: 10px; }
+.aci:hover { background: var(--surface2); }
 .lkrow { display: flex; gap: 8px; align-items: center; }
 .lkrow input { flex: 1; min-width: 0; }
 .lkbtn { padding: 0; width: 44px; height: 44px; flex: none; border-radius: 14px; }
@@ -370,6 +374,7 @@ const P = {
   num: '<circle cx="12" cy="12" r="9"/><text x="12" y="12.6" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none" dominant-baseline="central">90</text>',
   check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4.500h11l-2.500 3.500 2.500 3.500H5"/>',
+  bm: '<path d="M6.500 3.500h11v17.500l-5.500-4-5.500 4z"/><path d="M12 8v5M9.500 10.500h5"/>',
   inbox: '<path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6h-5a3 3 0 0 1-6 0z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
@@ -455,7 +460,7 @@ const state = {
   shown: 150,
   col: null, cq: '', ckind: 'all', itq: '', ittag: '', reorder: false, editItem: null, todoKind: 'film', adm: 'elements',
   lv: lsGet('listsView', 'rows'),
-  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, dopen: {}, so: { log: false, lists: false, items: false }, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
+  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, memo: [], memoKind: 'film', memoSrc: null, dopen: {}, so: { log: false, lists: false, items: false }, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
   stat: { kind: 'film', year: 'all' },
   gen: { sub: 'play', els: null, remaining: [], q: '', cat: 'all' },
   theme: null,
@@ -506,6 +511,7 @@ function prep(e) {
 }
 async function loadData() {
   const [l, c, i] = await Promise.all([fetchAll('log_entries'), fetchAll('collections'), fetchAll('collection_items')]);
+  try { state.memo = (await fetchAll('memo', state.user.id)).reverse(); } catch (e) { state.memo = []; }
   state.log = l.map(prep); state.cols = c; state.items = i.map((x) => { x.tags = x.tags || []; return x; });
 }
 function allTags(list) {
@@ -632,6 +638,7 @@ function filteredLog() {
   const r = state.log.filter((e) => {
     if (f.kind !== 'all' && e.kind !== f.kind) return false;
     if (!state.o.undated && !e.entry_date) return false;
+    if (f.todo && !(e.extra && e.extra.todo)) return false;
     if (f.tags.length) {
       const has = (t) => e.tags.includes(t);
       if (f.tagMode === 'all' ? !f.tags.every(has) : !f.tags.some(has)) return false;
@@ -688,7 +695,8 @@ function rowHtml(e) {
       esc([e.kind === 'concert' ? '' : e.creator, e.year].filter(Boolean).join(' · ')) + '</div>' + hitLine(e) + '</div>';
   }
   const dt = e.entry_date ? '<b>' + esc(e.entry_date.slice(8, 10) + '/' + e.entry_date.slice(5, 7)) + '</b>' + esc(e.entry_date.slice(0, 4)) : '<b>—</b>';
-  const pills = e.tags.slice(0, 6).map(pill).join('') + (e.tags.length > 6 ? '<span class="pill" style="--h:0">+' + (e.tags.length - 6) + '</span>' : '');
+  const mx = window.innerWidth >= 900 ? 14 : 6;
+  const pills = e.tags.slice(0, mx).map(pill).join('') + (e.tags.length > mx ? '<span class="pill" style="--h:0">+' + (e.tags.length - mx) + '</span>' : '');
   return '<div class="row" data-a="view-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + todoMark(e) + '</div>' +
     (subOf(e) ? '<div class="s">' + esc(subOf(e)) + '</div>' : '') + (pills ? '<div class="tg">' + pills + '</div>' : '') + hitLine(e) + '</div></div>';
 }
@@ -698,7 +706,7 @@ function renderLogControls() {
     '<div class="chips" style="flex-wrap:nowrap;align-items:flex-start"><div class="chips" style="flex:1;margin:0"><button class="chip' + (f.tags.length ? ' on' : '') + '" data-a="tags-open">' + I('tag', 15) + 'Label' + (f.tags.length ? ' · ' + f.tags.length : '') + '</button>' +
     f.tags.map((t, i) => '<button class="pill" style="--h:' + colorOf(t) + '" data-a="tag-rm" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') +
     (f.tags.length > 1 ? '<span class="muted small">' + (f.tagMode === 'all' ? 'tutte' : 'almeno una') + '</span>' : '') + '</div>' +
-    '<div class="mini"><button class="ib' + (state.so.log || f.q ? ' on' : '') + '" data-a="tsearch" data-k="log" aria-label="Cerca">' + I('search', 19) + '</button><button class="ib" data-a="opts" aria-label="Opzioni">' + I('sliders', 19) + '</button><button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 19) + '</button></div></div>' +
+    '<div class="mini"><button class="ib' + (f.todo ? ' on' : '') + '" data-a="todo-filter" aria-label="Solo da completare" title="Solo da completare">' + I('flag', 19) + '</button><button class="ib' + (state.so.log || f.q ? ' on' : '') + '" data-a="tsearch" data-k="log" aria-label="Cerca">' + I('search', 19) + '</button><button class="ib" data-a="opts" aria-label="Opzioni">' + I('sliders', 19) + '</button><button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 19) + '</button></div></div>' +
     (state.so.log ? '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="q" placeholder="Cerca titolo, autore, luogo, label…" value="' + esc(f.q) + '" autocomplete="off"></div></div>' : '');
 }
 function renderLogResults() {
@@ -722,12 +730,13 @@ function renderLogResults() {
   if (!r.length) html += '<p class="muted">Nessun elemento con questi filtri.</p>';
   const res = $('#res'); if (res) res.innerHTML = html;
 }
-function refreshLog() { if (state.logSub === 'todo') { renderTodoList(); return; } if (state.logSub === 'manage') return; state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
+function refreshLog() { if (state.logSub === 'todo') { renderTodoList(); return; } if (state.logSub === 'manage' || state.logSub === 'memo') return; state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
 function renderLog() {
   if (state.logSub === 'stats') return renderStats();
   if (state.logSub === 'todo') return renderTodo();
   if (state.logSub === 'manage') return renderManage();
-  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
+  if (state.logSub === 'memo') return renderMemo();
+  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="memo-open" aria-label="Memo" title="Memo: da vedere e da leggere">' + I('bm', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
   renderLogResults();
 }
 
@@ -874,6 +883,116 @@ async function mSaveMerge() {
   if (await mRun(mCtx.kind, ch, 'Unisci ' + a.froms.map((x) => '«' + x + '»').join(', ') + ' in «' + a.t + '».')) { if (mCtx.kind === 'tags') a.froms.forEach((f) => moveColor(f, a.t)); closeModalAll(); renderManage(); }
 }
 
+/* ---------- Memo: film, serie e libri da vedere o leggere ---------- */
+const MEMO_KINDS = [['film', 'film', 'Film'], ['series', 'tv', 'Serie'], ['book', 'book', 'Libri']];
+function renderMemo() {
+  const k = state.memoKind;
+  $('#view').innerHTML = pageHead('Memo', '<button class="ib" data-a="memo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
+    '<div class="kbar">' + MEMO_KINDS.map(([kk, i, lab]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="memo-kind" data-k="' + kk + '" aria-label="' + lab + '">' + I(i, 20) + '</button>').join('') + '</div>' +
+    '<input type="text" id="memo-in" placeholder="' + (k === 'book' ? 'Titolo del libro' : k === 'series' ? 'Titolo della serie' : 'Titolo del film') + ' e premi Invio" autocomplete="off"><div id="memo-res"></div>';
+  renderMemoList();
+}
+function renderMemoList() {
+  const el = $('#memo-res'); if (!el) return;
+  const l = state.memo.filter((m) => m.kind === state.memoKind);
+  el.innerHTML = '<div class="count">' + l.length + ' in lista</div>' + (l.map((m) =>
+    '<div class="row cmp tdr" data-a="memo-edit" data-id="' + m.id + '">' + (m.poster_url ? '<img class="mth" src="' + esc(safeUrl(m.poster_url)) + '" alt="">' : '') +
+    '<div style="flex:1;min-width:0"><div class="t">' + esc(m.title) + '</div><div class="s">' + esc([m.creator, m.year].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<button class="ib" data-a="memo-done" data-id="' + m.id + '" aria-label="Fatto" title="Visto o letto: passa nel Raccoglitore">' + I('check', 22) + '</button></div>').join('') || '<p class="muted">Niente in lista.</p>');
+}
+async function memoAdd(title) {
+  title = title.trim(); if (!title) return;
+  const { data, error } = await sb.from('memo').insert({ kind: state.memoKind, title }).select().single();
+  if (error) { toast('Non salvato: ' + error.message, true); return; }
+  state.memo.unshift(data); renderMemoList(); toast('Aggiunto');
+  memoFill(data);
+}
+async function memoFill(m) {
+  try {
+    let patch = null;
+    if (m.kind === 'book') {
+      const res = await olSearch(m.title); const x = res[0]; if (!x) return;
+      patch = { title: x.title, creator: x.creator || null, year: x.year, poster_url: x.poster };
+    } else {
+      if (!lsGet('tmdbKey', '')) return;
+      const res = await tmdbSearch(m.title), want = m.kind === 'series' ? 'tv' : 'movie';
+      const x = res.find((y) => y.media === want) || res[0]; if (!x) return;
+      const det = await tmdbDetails(x).catch(() => ({}));
+      patch = { title: x.title, creator: det.creator || null, year: x.year, poster_url: x.poster, extra: Object.assign({}, m.extra, { tmdb_id: x.id }, det.country ? { country: det.country } : {}) };
+      if (x.media === 'tv' && m.kind === 'film') patch.kind = 'series'; else if (x.media === 'movie' && m.kind === 'series') patch.kind = 'film';
+    }
+    const { data } = await sb.from('memo').update(patch).eq('id', m.id).select().single();
+    if (data) { Object.assign(m, data); if (state.logSub === 'memo') renderMemoList(); }
+  } catch (e) { /* senza connessione o chiave: resta il solo titolo */ }
+}
+function memoEdit(id) {
+  const m = state.memo.find((x) => x.id === +id); if (!m) return;
+  openModal(sheetHead('Memo') + '<div class="ed"><label class="f">Titolo</label><div class="lkrow"><input type="text" id="mm-title" value="' + esc(m.title) + '" autocomplete="off"><button type="button" class="btn lkbtn" data-a="lookup" aria-label="Cerca informazioni online" title="Cerca informazioni online">' + I('search', 20) + '</button></div><div id="lkres"></div>' +
+    '<div class="two"><div><label class="f">' + (m.kind === 'book' ? 'Autore' : 'Regista / creatore') + '</label><input type="text" id="mm-creator" value="' + esc(m.creator || '') + '"></div><div><label class="f">Anno</label><input type="number" id="mm-year" value="' + esc(m.year || '') + '"></div></div></div>' +
+    '<div class="actions"><button class="btn danger" data-a="memo-del" data-id="' + m.id + '">Elimina</button><button class="btn primary" data-a="memo-save" data-id="' + m.id + '">Salva</button></div>');
+  $('.sheet')._extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {});
+  $('.sheet')._memo = m;
+}
+async function memoSave(id) {
+  const m = state.memo.find((x) => x.id === +id); if (!m) return;
+  const title = $('#mm-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
+  const ex = Object.assign({}, $('.sheet')._extra), poster = ex.poster_url || null; delete ex.poster_url;
+  const y = parseInt($('#mm-year').value, 10);
+  const { data, error } = await sb.from('memo').update({ title, creator: $('#mm-creator').value.trim() || null, year: isNaN(y) ? null : y, poster_url: poster, extra: ex }).eq('id', m.id).select().single();
+  if (error) { toast('Non salvato: ' + error.message, true); return; }
+  Object.assign(m, data); closeModal(); renderMemoList(); toast('Salvato');
+}
+async function memoDel(id) {
+  if (!(await ask({ title: 'Togliere dal memo?', ok: 'Elimina', danger: true }))) return;
+  const { error } = await sb.from('memo').delete().eq('id', +id);
+  if (error) { toast('Non eliminato: ' + error.message, true); return; }
+  state.memo = state.memo.filter((x) => x.id !== +id); closeModalAll(); renderMemoList();
+}
+async function memoDone(id) {
+  const m = state.memo.find((x) => x.id === +id); if (!m) return;
+  const dup = state.log.find((e) => e.kind === m.kind && mFold(e.title) === mFold(m.title) && (!m.year || !e.year || +m.year === +e.year));
+  if (dup) {
+    const rm = await ask({ title: 'Già nel Raccoglitore', text: '«' + dup.title + '»' + (dup.entry_date ? ' (' + fmtDate(dup.entry_date) + ')' : '') + ' è già inserito. Lo tolgo dal memo senza aggiungerlo di nuovo?', ok: 'Sì, toglilo' });
+    if (rm) {
+      const { error } = await sb.from('memo').delete().eq('id', m.id);
+      if (error) { toast('Non riuscito: ' + error.message, true); return; }
+      state.memo = state.memo.filter((x) => x.id !== m.id); renderMemoList(); toast('Tolto dal memo'); return;
+    }
+  }
+  const extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {});
+  openEntry(null, { kind: m.kind, title: m.title, creator: m.creator || '', year: m.year || '', extra, _memo: m.id });
+}
+
+/* ---------- menu a tendina nello stile dell'app (al posto del datalist nativo) ---------- */
+let acEl = null, acInput = null;
+function acClose() { if (acEl) { acEl.remove(); acEl = null; } acInput = null; }
+function acShow(inp) {
+  const dl = document.getElementById(inp.dataset.ac); if (!dl) { acClose(); return; }
+  const q = fold(inp.value), opts = [...dl.options].map((o) => o.value).filter((v) => v && fold(v) !== q && (!q || fold(v).includes(q))).sort((x, y) => (fold(y).startsWith(q) ? 1 : 0) - (fold(x).startsWith(q) ? 1 : 0)).slice(0, 7);
+  if (!opts.length) { acClose(); return; }
+  if (!acEl) { acEl = document.createElement('div'); acEl.className = 'acm'; document.body.appendChild(acEl); }
+  acInput = inp;
+  acEl.innerHTML = opts.map((v) => '<button type="button" class="aci" data-v="' + esc(v) + '">' + esc(v) + '</button>').join('');
+  const rc = inp.getBoundingClientRect();
+  acEl.style.left = rc.left + 'px'; acEl.style.width = rc.width + 'px';
+  const below = window.innerHeight - rc.bottom;
+  if (below < 230 && rc.top > below) { acEl.style.top = 'auto'; acEl.style.bottom = (window.innerHeight - rc.top + 4) + 'px'; } else { acEl.style.bottom = 'auto'; acEl.style.top = (rc.bottom + 4) + 'px'; }
+}
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t.tagName === 'INPUT' && t.hasAttribute('list')) { t.dataset.ac = t.getAttribute('list'); t.removeAttribute('list'); }
+  if (t.dataset && t.dataset.ac) acShow(t); else acClose();
+});
+document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.ac) acShow(e.target); });
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest && e.target.closest('.aci');
+  if (b && acInput) { e.preventDefault(); const i = acInput; i.value = b.dataset.v; i.dispatchEvent(new Event('input', { bubbles: true })); acClose(); return; }
+  if (acEl && !(e.target.closest && e.target.closest('.acm')) && e.target !== acInput) acClose();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') acClose(); });
+window.addEventListener('scroll', () => acClose(), true);
+window.addEventListener('resize', acClose);
+
 /* ---------- Da completare (voci senza label) ---------- */
 const todoList = () => state.log.filter((e) => e.extra && e.extra.todo).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
 function renderTodo() {
@@ -938,9 +1057,10 @@ function viewEntry(id, replace) {
   if (e.extra.todo) h += '<button class="btn block" style="margin-top:14px" data-a="todo-done" data-id="' + e.id + '">' + I('check', 18) + 'Segna come completata</button>';
   openModal(h, replace ? false : modalOpen());
 }
-function openEntry(id) {
+function openEntry(id, pre) {
   const e = id ? state.log.find((x) => x.id === +id) : null;
-  const d = e || { kind: 'film', title: '', creator: '', year: '', entry_date: new Date().toISOString().slice(0, 10), tags: [], place: '', platform: '', notes: '', extra: {} };
+  const d = e || Object.assign({ kind: 'film', title: '', creator: '', year: '', entry_date: new Date().toISOString().slice(0, 10), tags: [], place: '', platform: '', notes: '', extra: {} }, pre || {});
+  state.memoSrc = (!e && pre && pre._memo) || null;
   const syncEd = () => {
     const k = sv('ed-kind');
     $('#x-film').classList.toggle('hidden', !(k === 'film' || k === 'series'));
@@ -993,7 +1113,9 @@ async function saveEntry(id) {
   if (error) { toast('Salvataggio non riuscito: ' + error.message, true); return; }
   prep(data);
   if (id) state.log[state.log.findIndex((x) => x.id === +id)] = data; else state.log.push(data);
-  closeModal(); toast('Salvato'); refreshLog();
+  let moved = false;
+  if (!id && state.memoSrc) { const mid = state.memoSrc; state.memoSrc = null; const rr = await sb.from('memo').delete().eq('id', mid); if (!rr.error) { state.memo = state.memo.filter((x) => x.id !== mid); moved = true; } }
+  closeModal(); toast(moved ? 'Passato nel Raccoglitore' : 'Salvato'); refreshLog(); if (state.logSub === 'memo') renderMemoList();
   if (id && modalOpen()) viewEntry(id, true);
   if (state.logSub === 'stats') { const sc = document.scrollingElement.scrollTop; renderStats(); document.scrollingElement.scrollTop = sc; }
 }
@@ -1655,9 +1777,9 @@ const actions = {
   'del-entry': (el) => deleteEntry(el.dataset.id),
   bar: (el) => openBar(+el.dataset.c, +el.dataset.b),
   lookup: (el) => {
-    const inEntry = !!$('#ed-kind'); const kind = inEntry ? sv('ed-kind') : 'film';
-    const title = inEntry ? $('#ed-title').value : $('#it-title').value;
-    runLookup(kind, title, el.dataset.mode);
+    const inEntry = !!$('#ed-kind'), inMemo = !!$('#mm-title'); const kind = inEntry ? sv('ed-kind') : inMemo ? $('.sheet')._memo.kind : 'film';
+    const title = inEntry ? $('#ed-title').value : inMemo ? $('#mm-title').value : $('#it-title').value;
+    runLookup(kind, title, inMemo ? (kind === 'book' ? 'book' : 'film') : el.dataset.mode);
   },
   'lk-pick': async (el) => {
     const r = lkResults[+el.dataset.i]; if (!r) return;
@@ -1671,6 +1793,11 @@ const actions = {
       if (r.source === 'tmdb') { setK(r.media === 'tv' ? 'series' : 'film'); if (det.country) $('#ed-country').value = det.country; sheet._extra.tmdb_id = r.id; }
       else setK('book');
       if (r.poster) sheet._extra.poster_url = r.poster;
+    } else if ($('#mm-title')) {
+      const sheet = $('.sheet'); $('#mm-title').value = r.title; if (r.year) $('#mm-year').value = r.year;
+      $('#mm-creator').value = r.source === 'tmdb' ? (det.creator || '') : (r.creator || '');
+      if (r.poster) sheet._extra.poster_url = r.poster;
+      if (r.source === 'tmdb') { sheet._extra.tmdb_id = r.id; if (det.country) sheet._extra.country = det.country; }
     } else { $('#it-title').value = r.title; if (r.poster) $('#it-img').value = r.poster; }
     $('#lkres').innerHTML = '<p class="muted small">Dati inseriti: controllali e salva.</p>';
   },
@@ -1705,6 +1832,14 @@ const actions = {
   'dens-toggle': () => { state.o.density = state.o.density === 'cmp' ? 'ext' : 'cmp'; lsSet('logOpts', state.o); renderLog(); },
   'todo-done': (el) => todoDone(el.dataset.id),
   'ed-todo': (el) => el.classList.toggle('on'),
+  'memo-open': () => { state.logSub = 'memo'; render(); },
+  'memo-close': () => { state.logSub = 'list'; render(); },
+  'memo-kind': (el) => { state.memoKind = el.dataset.k; renderMemo(); },
+  'memo-done': (el) => memoDone(el.dataset.id),
+  'memo-edit': (el) => memoEdit(el.dataset.id),
+  'memo-save': (el) => memoSave(el.dataset.id),
+  'memo-del': (el) => memoDel(el.dataset.id),
+  'todo-filter': () => { state.f.todo = !state.f.todo; refreshLog(); },
   'todo-close': () => { state.logSub = 'list'; render(); },
   'todo-kind': (el) => { state.todoKind = el.dataset.k; document.querySelectorAll('[data-a=todo-kind]').forEach((b) => b.classList.toggle('on', b === el)); },
   yr: (el) => { const b = document.getElementById(el.dataset.id); if (b) b.classList.toggle('hidden'); },
@@ -1753,6 +1888,7 @@ document.addEventListener('input', (e) => {
   else if (t.id === 'itq') { state.itq = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'memo-in') { e.preventDefault(); const v = e.target.value; e.target.value = ''; memoAdd(v); }
   if (e.key === 'Enter' && e.target.id === 'todo-in') { e.preventDefault(); const v = e.target.value; e.target.value = ''; todoAdd(v); }
   if (e.key === 'Enter' && e.target.id === 'quick') { e.preventDefault(); const v = e.target.value; e.target.value = ''; quickAdd(v); }
 });
