@@ -325,6 +325,8 @@ const P = {
   checks: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
   rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  jar: '<path d="M8 3h8v3H8z"/><path d="M7 6h10c1.2 1.1 2 2.4 2 4.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8.5C5 8.4 5.800 7.100 7 6z"/><circle cx="9.500" cy="15.500" r="1.300"/><circle cx="14.500" cy="12.500" r="1.300"/><circle cx="14" cy="17" r=".9"/>',
+  podium: '<path d="M3 21h18"/><rect x="9" y="10" width="6" height="11"/><rect x="3" y="14" width="6" height="7"/><rect x="15" y="16" width="6" height="5"/><circle cx="12" cy="5.500" r="2.200"/>',
   chart: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
@@ -342,7 +344,7 @@ const P = {
   out: '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
   db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  num: '<circle cx="12" cy="12" r="9"/><text x="12" y="16.4" text-anchor="middle" font-size="12.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none">7</text>',
+  num: '<circle cx="12" cy="12" r="9"/><text x="12" y="16.4" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none">90</text>',
   inbox: '<path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6h-5a3 3 0 0 1-6 0z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
@@ -438,7 +440,7 @@ const isOwner = () => !!state.user;
 
 /* ---------- accesso e dati ---------- */
 async function boot() {
-  $('#tabs').innerHTML = [['log', 'book', 'Raccoglitore'], ['lists', 'checks', 'Liste'], ['gen', 'num', 'Panariel']].map(([t, i, l]) =>
+  $('#tabs').innerHTML = [['log', 'jar', 'Raccoglitore'], ['lists', 'podium', 'Liste'], ['gen', 'num', 'Panariel']].map(([t, i, l]) =>
     '<button data-a="tab" data-t="' + t + '" aria-label="' + l + '">' + I(i, 24) + '<span>' + l + '</span></button>').join('');
   $('#fab').innerHTML = I('plus', 26);
   const { data } = await sb.auth.getSession();
@@ -998,34 +1000,30 @@ function renderCollection() {
 function renderColControls(c) {
   const tags = allTags(colItems(c.id)).map((t) => t[0]);
   $('#ctl2').innerHTML = '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="itq" placeholder="Filtra voci…" value="' + esc(state.itq) + '" autocomplete="off"></div></div>' +
-    (tags.length ? selHtml('ittag', [['', 'Tutte le label']].concat(tags.map((t) => [t, t])), state.ittag, { cb: (v) => { state.ittag = v; renderColItems(c); } }) : '');
+    '';
 }
 function renderColItems(c) {
   const q = fold(state.itq), all = sortedItems(c.id);
-  const items = all.filter((i) => (!q || fold(i.title + ' ' + (i.note || '') + ' ' + i.tags.join(' ')).includes(q)) && (!state.ittag || i.tags.includes(state.ittag)));
+  const items = all.filter((i) => (!q || fold(i.title + ' ' + (i.note || '')).includes(q)));
   const rank = c.kind === 'ranking';
   let html = '<div class="count">' + items.length + ' voci' + (state.reorder ? ' · trascina per riordinare, ✕ per eliminare' : '') + '</div><div class="ilist">';
   html += items.map((i, n) => {
     if (state.editItem === i.id) {
       return '<div class="item ied" data-rid="' + i.id + '"><input type="text" id="it-title" value="' + esc(i.title) + '" autocomplete="off">' +
         '<input type="text" id="it-note" placeholder="Nota" value="' + esc(i.note || '') + '" autocomplete="off">' +
-        '<div class="two"><button type="button" class="btn" data-a="lookup" data-mode="film">' + I('film', 16) + 'Film / serie</button><button type="button" class="btn" data-a="lookup" data-mode="book">' + I('book', 16) + 'Libro</button></div><div id="lkres"></div>' +
-        '<input type="url" id="it-img" placeholder="Immagine (indirizzo)" value="' + esc(i.image_url || '') + '">' + tagEditorHtml('it-tags') +
+        '<input type="url" id="it-img" placeholder="Immagine (indirizzo)" value="' + esc(i.image_url || '') + '">' +
         '<div class="actions" style="margin-top:6px"><button class="btn" data-a="cancel-item">Annulla</button><button class="btn primary" data-a="save-item" data-id="' + i.id + '">Salva</button></div></div>';
     }
     const u = safeUrl(i.image_url);
     return '<div class="item" data-rid="' + i.id + '">' + (rank ? '<span class="pos">' + (n + 1) + '</span>' : '') +
       (u ? '<div class="thumb" style="background-image:url(\'' + u + '\')"></div>' : '') +
       '<div class="body" data-a="edit-item" data-id="' + i.id + '"><div class="t">' + esc(i.title) + '</div>' + (i.note ? '<div class="s muted small">' + esc(i.note) + '</div>' : '') +
-      (i.tags.length ? '<div class="tg" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">' + i.tags.map(pill).join('') + '</div>' : '') + '</div>' +
+      '</div>' +
       (state.reorder ? '<button class="xdel" data-a="del-item" data-id="' + i.id + '" aria-label="Elimina">' + I('x', 20) + '</button><span class="grip" aria-label="Trascina">' + I('grip', 22) + '</span>' : '') + '</div>';
   }).join('') + '</div>';
   if (!items.length) html += '<p class="muted">Nessuna voce.</p>';
   $('#ires').innerHTML = html;
-  if (state.editItem) {
-    const it = state.items.find((x) => x.id === state.editItem);
-    if (it && $('#it-tags')) { tagEditorInit('it-tags', it.tags, allTags(colItems(c.id)).map((t) => t[0]).concat(allTags().map((t) => t[0])).filter((v, k, a) => a.indexOf(v) === k)); $('#it-title').scrollIntoView({ block: 'center' }); }
-  }
+  if (state.editItem && $('#it-title')) $('#it-title').scrollIntoView({ block: 'center' });
 }
 async function quickAdd(title) {
   const c = state.cols.find((x) => x.id === state.col); if (!c || !title.trim()) return;
@@ -1037,7 +1035,7 @@ async function quickAdd(title) {
 async function saveItem(id) {
   const c = state.cols.find((x) => x.id === state.col), i = state.items.find((x) => x.id === +id); if (!i) return;
   const title = $('#it-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
-  const row = { title, note: $('#it-note').value.trim() || null, image_url: $('#it-img').value.trim() || null, tags: tagEditorValue('it-tags') };
+  const row = { title, note: $('#it-note').value.trim() || null, image_url: $('#it-img').value.trim() || null };
   const { data, error } = await sb.from('collection_items').update(row).eq('id', +id).select().single();
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
   data.tags = data.tags || []; state.items[state.items.findIndex((x) => x.id === +id)] = data;
