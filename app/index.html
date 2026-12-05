@@ -1824,7 +1824,7 @@ function drawSmorfia() {
   }).join('');
 }
 function admDiag() {
-  $('#abody').innerHTML = '<button class="btn block" data-a="scan">Verifica link</button><p class="hint" id="scanSt">Controlla video, immagini, playlist e canzoni. Le Street View non sono verificabili.</p>' +
+  $('#abody').innerHTML = '<button class="btn block" data-a="scan">Verifica link</button><p class="hint" id="scanSt">Controlla video (anche con il player di YouTube: per questo ci vuole qualche minuto), immagini, playlist e canzoni. Le Street View non sono verificabili.</p>' +
     '<label class="swrow"><span>Mostra tutti, non solo quelli da controllare</span><input type="checkbox" class="sw" id="diag-all"' + (state.diagAll ? ' checked' : '') + '></label><div id="dres"></div>';
   $('#diag-all').addEventListener('change', (e) => { state.diagAll = e.target.checked; drawDiag(); });
   drawDiag();
@@ -1836,6 +1836,31 @@ function drawDiag() {
 }
 const ytId = (u) => { const m = String(u || '').match(/\/embed\/([^?&]+)/); return m ? m[1] : null; };
 async function checkYoutube(u) { const id = ytId(u); if (!id) return false; try { return (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).ok; } catch (e) { return false; } }
+let ytApiP = null;
+function loadYT() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  if (ytApiP) return ytApiP;
+  ytApiP = new Promise((res) => {
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => res(); document.head.appendChild(sc);
+    setTimeout(res, 8000);
+  });
+  return ytApiP;
+}
+/* Prova il video con il player vero di YouTube: true = parte, false = errore (rimosso, privato, incorporamento vietato, bloccato), null = non verificabile */
+function checkYoutubePlayer(id) {
+  return new Promise((res) => {
+    loadYT().then(() => {
+      if (!(window.YT && YT.Player)) { res(null); return; }
+      const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:120px;opacity:0;pointer-events:none';
+      const inner = document.createElement('div'); host.appendChild(inner); document.body.appendChild(host);
+      let done = false, pl = null, t = null;
+      const fin = (v) => { if (done) return; done = true; clearTimeout(t); try { if (pl && pl.destroy) pl.destroy(); } catch (e) { /* già chiuso */ } host.remove(); res(v); };
+      t = setTimeout(() => fin(null), 12000);
+      try { pl = new YT.Player(inner, { videoId: id, width: 200, height: 120, playerVars: { playsinline: 1 }, events: { onReady: () => setTimeout(() => fin(true), 1800), onError: () => fin(false) } }); } catch (e) { fin(null); }
+    });
+  });
+}
 async function checkSpotify(raw, kind) { try { return (await fetch('https://embed.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + kind + '/' + String(raw).split('?')[0]))).ok; } catch (e) { return false; } }
 const checkImage = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = u; });
 async function scanLinks() {
@@ -1845,7 +1870,7 @@ async function scanLinks() {
   for (const el of chk) {
     done++; if ($('#scanSt')) $('#scanSt').textContent = 'Verifico ' + done + ' di ' + chk.length + '…';
     const m = Array.isArray(el.content) ? el.content[1] : el.content; let ok = true;
-    if (el.type.endsWith('video')) ok = await checkYoutube(m); else if (el.type.endsWith('image')) ok = await checkImage(m);
+    if (el.type.endsWith('video')) { ok = await checkYoutube(m); if (ok) { const pr = await checkYoutubePlayer(ytId(m)); if (pr === false) ok = false; } } else if (el.type.endsWith('image')) ok = await checkImage(m);
     else if (el.type.endsWith('playlist')) ok = await checkSpotify(m, 'playlist'); else ok = await checkSpotify(m, 'track');
     if (!ok) bad++;
     const now = new Date().toISOString();
@@ -2014,7 +2039,7 @@ const actions = {
   'tags-open': () => openTags(),
   'tag-rm': (el) => { state.f.tags.splice(+el.dataset.i, 1); refreshLog(); },
   'tag-rm2': (el) => { state.f.tags.splice(+el.dataset.i, 1); drawTags(); },
-  'tag-add': (el) => { const t = el.dataset.t; if (!state.f.tags.includes(t)) state.f.tags.push(t); $('#tq').value = ''; drawTags(); $('#tq').focus(); },
+  'tag-add': (el) => { const t = el.dataset.t; if (!state.f.tags.includes(t)) state.f.tags.push(t); $('#tq').value = ''; drawTags(); if (!matchMedia('(pointer: coarse)').matches) $('#tq').focus(); },
   tagmode: (el) => { state.f.tagMode = el.dataset.m; drawTags(); },
   'tags-clear': () => { state.f.tags = []; drawTags(); },
   'view-entry': (el) => viewEntry(el.dataset.id),
