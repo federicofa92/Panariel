@@ -41,6 +41,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 18px 100px; }
 
 /* intestazione di pagina */
 .ph { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; }
+h1.sec.long { font-size: clamp(22px, 6vw, 36px); }
 h1.sec { flex: 1; min-width: 0; font-family: var(--hand); font-weight: 700; font-size: clamp(36px, 10.5vw, 50px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: .95; margin: 0; letter-spacing: .01em; }
 .phr { display: flex; gap: 2px; align-items: center; }
 .bdg { position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--accent-text); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-family: var(--mono, monospace); pointer-events: none; }
@@ -142,9 +143,14 @@ details.grp > summary::-webkit-details-marker { display: none; }
 .pv button.on { background: var(--accent); color: var(--accent-text); }
 .pv b { display: block; font-family: var(--hand); font-size: 34px; line-height: 1; }
 .pv span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
-.srow { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 13px; line-height: 1.3; }
-.srow .sl { flex: none; max-width: 42%; text-align: right; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.srow.ok .sl { color: var(--text); }
+.srow { display: flex; gap: 8px; padding: 3px 8px; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 13px; line-height: 1.3; }
+.srow.ok { background: color-mix(in srgb, #22c55e 15%, var(--bg)); border-radius: 8px; }
+.srow .sl { display: inline; margin-left: 10px; font-size: 11px; color: var(--text); text-align: left; }
+.srow .nm2 { display: inline; }
+@media (max-width: 640px) {
+  .srow.ok .nm2 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow .sl { display: block; margin: 1px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .elprev { margin: 8px 0 2px; }
 .elprev:empty { display: none; }
 .pvc { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 14px; padding: 8px; }
@@ -154,8 +160,8 @@ details.grp > summary::-webkit-details-marker { display: none; }
 .pvi img { max-width: 100%; max-height: 240px; border-radius: 12px; display: block; }
 .pvw { color: #b45309; font-size: 13px; margin: 0; }
 .pvf { width: 100%; height: 200px; border: 0; border-radius: 12px; background: var(--surface); }
-.srow .sn { width: 24px; text-align: right; color: var(--muted); flex: none; }
-.srow.ok .sn::after { content: ' ✓'; color: #0f766e; }
+.srow .sn { min-width: 38px; text-align: right; color: var(--muted); flex: none; white-space: nowrap; }
+.srow .sn b { color: #0f766e; font-weight: 400; margin-left: 3px; }
 .srow .sx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .achips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
 .achips .chip { flex: none; }
@@ -566,7 +572,7 @@ async function saveColors() {
 
 /* ---------- intestazione di pagina ---------- */
 function pageHead(title, left, extra) {
-  return '<div class="ph">' + (left || '') + '<h1 class="sec">' + esc(title) + '</h1><div class="phr">' + (extra || '') +
+  return '<div class="ph">' + (left || '') + '<h1 class="sec' + (title.length > 11 ? ' long' : '') + '">' + esc(title) + '</h1><div class="phr">' + (extra || '') +
     '<button class="ib" data-a="drawer" aria-label="Profilo">' + I('user', 26) + '</button></div></div>';
 }
 
@@ -1805,7 +1811,7 @@ const SMORFIA = [[1,"L'Italia","L'Italia"],[2,"La bambina","'A piccerella"],[3,"
 const TYPE_CAT = { text: 'Testo', video: 'Video', image: 'Immagine', playlist: 'Playlist', 'spotify-song': 'Song', streetview: 'Street View' };
 const ADM_TABS = [['elements', 'db', 'Elementi'], ['smorfia', 'num', 'Smorfia'], ['diag', 'checks', 'Diagnostica'], ['log', 'chart', 'Log']];
 function renderAdmin() {
-  $('#view').innerHTML = pageHead('Admin', '<button class="ib" data-a="gback" aria-label="Indietro">' + I('back', 24) + '</button>') +
+  $('#view').innerHTML = pageHead('Gestione elementi', '<button class="ib" data-a="gback" aria-label="Indietro">' + I('back', 24) + '</button>') +
     '<div class="achips">' + ADM_TABS.map(([k, i, l]) => '<button class="chip' + (state.adm === k ? ' on' : '') + '" data-a="atab" data-k="' + k + '">' + I(i, 16) + l + '</button>').join('') + '</div><div id="abody"><p class="muted">Caricamento…</p></div>';
   loadElements().then(renderAdminBody).catch((e) => toast('Errore: ' + e.message, true));
 }
@@ -1830,7 +1836,7 @@ function drawSmorfia() {
   const ok = SMORFIA.filter((s) => linked[s[0]]).length;
   $('#sres').innerHTML = '<div class="count">' + list.length + ' mostrati · ' + ok + ' di 90 collegati</div>' + list.map((s) => {
     const m = linked[s[0]] || [];
-    return '<div class="srow' + (m.length ? ' ok' : '') + '"' + (m.length ? ' data-a="edit-element" data-id="' + m[0].id + '" style="cursor:pointer"' : '') + '><span class="sn">' + s[0] + '</span><span class="sx">' + esc(s[1]) + (s[2] !== s[1] ? ' <span class="muted small">· ' + esc(s[2]) + '</span>' : '') + '</span>' + (m.length ? '<span class="sl">' + m.map((e) => '#' + e.id + ' ' + esc(e.content_name || '')).join(', ') + '</span>' : '') + '</div>';
+    return '<div class="srow' + (m.length ? ' ok' : '') + '"' + (m.length ? ' data-a="edit-element" data-id="' + m[0].id + '" style="cursor:pointer"' : '') + '><span class="sn">' + s[0] + (m.length ? '<b>✓</b>' : '') + '</span><span class="sx"><span class="nm2">' + esc(s[1]) + (s[2] !== s[1] ? ' <span class="muted small">· ' + esc(s[2]) + '</span>' : '') + '</span>' + (m.length ? '<span class="sl">' + m.map((e) => '#' + e.id + ' ' + esc(e.content_name || '')).join(', ') + '</span>' : '') + '</span></div>';
   }).join('');
 }
 function admDiag() {
