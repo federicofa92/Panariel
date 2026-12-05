@@ -138,8 +138,19 @@ details.grp > summary::-webkit-details-marker { display: none; }
 .pv button.on { background: var(--accent); color: var(--accent-text); }
 .pv b { display: block; font-family: var(--hand); font-size: 34px; line-height: 1; }
 .pv span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
-.srow { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-.srow .sn { width: 28px; text-align: right; color: var(--muted); flex: none; }
+.srow { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 13px; line-height: 1.3; }
+.srow .sl { flex: none; max-width: 42%; text-align: right; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow.ok .sl { color: var(--text); }
+.elprev { margin: 8px 0 2px; }
+.elprev:empty { display: none; }
+.pvc { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 14px; padding: 8px; }
+.pvc img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; background: var(--line); }
+.pvc div { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.pvc b { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.pvi img { max-width: 100%; max-height: 240px; border-radius: 12px; display: block; }
+.pvw { color: #b45309; font-size: 13px; margin: 0; }
+.pvf { width: 100%; height: 200px; border: 0; border-radius: 12px; background: var(--surface); }
+.srow .sn { width: 24px; text-align: right; color: var(--muted); flex: none; }
 .srow.ok .sn::after { content: ' ✓'; color: #0f766e; }
 .srow .sx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .achips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
@@ -1645,6 +1656,51 @@ async function uploadImageFile(file) {
   return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
+let prevTok = 0, prevTimer = null;
+const svSrc = (v) => { const m = String(v || '').match(/src\s*=\s*["']([^"']+)["']/i); return (m ? m[1] : String(v || '')).trim(); };
+function elPreviewSoon() { clearTimeout(prevTimer); prevTimer = setTimeout(elPreview, 450); }
+async function elPreview() {
+  if (!$('#el-prev') || !$('#el-cat')) return;
+  const c = sv('el-cat'), tok = ++prevTok;
+  const set = (h) => { const b = $('#el-prev'); if (tok === prevTok && b) b.innerHTML = h ? '<label class="f">Anteprima</label>' + h : ''; };
+  const card = (img, title, sub) => '<div class="pvc">' + (img ? '<img src="' + esc(img) + '" alt="">' : '') + '<div><b>' + esc(title) + '</b><span class="muted small">' + esc(sub) + '</span></div></div>';
+  const warn = (t) => '<p class="pvw">' + esc(t) + '</p>';
+  if (c === 'text') { set(''); return; }
+  if (c === 'image') {
+    const f = $('#el-image').files[0], url = f ? URL.createObjectURL(f) : ($('.sheet')._media || '');
+    set(url ? '<div class="pvi"><img src="' + esc(url) + '" alt=""></div><p class="hint">' + (f ? esc(f.name) + ' · non ancora caricata' : 'Immagine già salvata') + '</p>' : '');
+    return;
+  }
+  if (c === 'video') {
+    const v = $('#el-video').value.trim(); if (!v) { set(''); return; }
+    const id = ytId(toYoutubeEmbed(v));
+    if (!id) { set(warn('Link YouTube non riconosciuto.')); return; }
+    const th = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+    set(card(th, 'Controllo il video…', 'youtube.com/watch?v=' + id));
+    try {
+      const r = await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json');
+      if (!r.ok) throw new Error('no'); const j = await r.json();
+      set(card(th, j.title || 'Video', (j.author_name || '') + ' · youtube.com/watch?v=' + id));
+    } catch (e) { set(card(th, 'Video non verificabile', 'Potrebbe non esistere o non essere incorporabile')); }
+    return;
+  }
+  if (c === 'playlist' || c === 'spotify-song') {
+    const raw = $(c === 'playlist' ? '#el-playlist' : '#el-song').value.trim(); if (!raw) { set(''); return; }
+    const kind = c === 'playlist' ? 'playlist' : 'track', id = extractSpotifyId(raw).split('?')[0];
+    set(card('', 'Controllo su Spotify…', kind + '/' + id));
+    try {
+      const r = await fetch('https://embed.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + kind + '/' + id));
+      if (!r.ok) throw new Error('no'); const j = await r.json();
+      set(card(j.thumbnail_url, j.title || 'Spotify', kind === 'playlist' ? 'Playlist Spotify' : 'Canzone Spotify'));
+    } catch (e) { set(warn('Spotify non trova questo ' + (kind === 'playlist' ? 'playlist' : 'brano') + ': controlla il link o l\'ID.')); }
+    return;
+  }
+  if (c === 'streetview') {
+    const u = svSrc($('#el-sv').value); if (!u) { set(''); return; }
+    if (!/^https:\/\/www\.google\.com\/maps\/embed/.test(u)) { set(warn('Non sembra un embed di Street View (deve iniziare con https://www.google.com/maps/embed).')); return; }
+    set('<iframe class="pvf" src="' + esc(u) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>');
+  }
+}
 function openElement(id) {
   const el = id ? state.gen.els.find((x) => x.id === +id) : null;
   const cat = el ? catOf(el.type) : 'text';
@@ -1655,6 +1711,7 @@ function openElement(id) {
     const c = sv('el-cat');
     document.querySelectorAll('.sheet [data-g]').forEach((d) => d.classList.toggle('hidden', !groups[c].includes(d.dataset.g)));
     $('#el-textlb').textContent = c === 'text' ? 'Testo' : 'Testo (opzionale)';
+    elPreview();
   };
   openModal(sheetHead(el ? 'Modifica #' + el.id : 'Nuovo elemento') +
     '<label class="f">Categoria</label>' + selHtml('el-cat', Object.entries(CAT), cat, { cb: sync }) +
@@ -1664,11 +1721,13 @@ function openElement(id) {
     '<div data-g="playlist"><label class="f">Link o ID playlist Spotify</label><input type="text" id="el-playlist" value="' + esc(cat === 'playlist' ? media : '') + '"></div>' +
     '<div data-g="spotify-song"><label class="f">Link o ID canzone Spotify</label><input type="text" id="el-song" value="' + esc(cat === 'spotify-song' ? media : '') + '"></div>' +
     '<div data-g="streetview"><label class="f">Src embed di Street View</label><textarea id="el-sv" placeholder="https://www.google.com/maps/embed?pb=…">' + esc(cat === 'streetview' ? media : '') + '</textarea></div>' +
+    '<div id="el-prev" class="elprev"></div>' +
     '<label class="f">Nome database (solo per te)</label><input type="text" id="el-name" value="' + esc(el ? el.content_name || '' : '') + '">' +
     '<label class="swrow"><span>Elemento Smorfia</span><input type="checkbox" class="sw" id="el-smo"' + (el && el.smorfia_number ? ' checked' : '') + '></label>' +
     '<div id="el-smogrp" class="' + (el && el.smorfia_number ? '' : 'hidden') + '"><label class="f">Numero Smorfia (1-90)</label><input type="number" id="el-smon" min="1" max="90" value="' + esc(el && el.smorfia_number || '') + '"></div>' +
     '<div class="actions">' + (el ? '<button class="btn danger" data-a="del-element" data-id="' + el.id + '">Elimina</button>' : '') + '<button class="btn primary" data-a="save-element" data-id="' + (el ? el.id : '') + '">Salva</button></div>');
   $('.sheet')._media = media; sync();
+  $('#el-image').addEventListener('change', elPreview);
   $('#el-smo').addEventListener('change', (e) => $('#el-smogrp').classList.toggle('hidden', !e.target.checked));
 }
 async function saveElement(id) {
@@ -1685,7 +1744,7 @@ async function saveElement(id) {
     if (cat === 'video') media = toYoutubeEmbed($('#el-video').value);
     else if (cat === 'playlist') media = extractSpotifyId($('#el-playlist').value);
     else if (cat === 'spotify-song') media = extractSpotifyId($('#el-song').value);
-    else if (cat === 'streetview') media = g('#el-sv');
+    else if (cat === 'streetview') media = svSrc($('#el-sv').value);
     else if (cat === 'image') {
       const f = $('#el-image').files[0];
       if (f) { toast('Carico l\'immagine…'); media = await uploadImageFile(f); }
@@ -1727,17 +1786,18 @@ function admElements() {
   renderElementList();
 }
 function admSmorfia() {
-  $('#abody').innerHTML = '<p class="hint" style="margin:0 0 6px">Il segno ✓ compare quando un elemento è collegato a quel numero (campo "Elemento Smorfia").</p><div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="smq" placeholder="Cerca per numero, italiano o napoletano…" value="' + esc(state.smq || '') + '" autocomplete="off"></div></div><div id="sres"></div>';
+  $('#abody').innerHTML = '<div class="achips">' + [['all', 'Tutti'], ['with', 'Con collegamenti'], ['without', 'Senza collegamenti']].map(([k, l]) => '<button class="chip' + ((state.smf || 'all') === k ? ' on' : '') + '" data-a="smf" data-k="' + k + '">' + l + '</button>').join('') + '</div><div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="smq" placeholder="Cerca per numero, italiano o napoletano…" value="' + esc(state.smq || '') + '" autocomplete="off"></div></div><div id="sres"></div>';
   drawSmorfia();
 }
 function drawSmorfia() {
   const q = fold(state.smq || ''), linked = {};
   state.gen.els.forEach((el) => { if (el.smorfia_number) (linked[el.smorfia_number] = linked[el.smorfia_number] || []).push(el); });
-  const list = SMORFIA.filter((s) => !q || String(s[0]).includes(q) || fold(s[1]).includes(q) || fold(s[2]).includes(q));
+  const f = state.smf || 'all';
+  const list = SMORFIA.filter((s) => (!q || String(s[0]).includes(q) || fold(s[1]).includes(q) || fold(s[2]).includes(q)) && (f === 'all' || (f === 'with') === !!linked[s[0]]));
   const ok = SMORFIA.filter((s) => linked[s[0]]).length;
-  $('#sres').innerHTML = '<div class="count">' + ok + ' di 90 collegati</div>' + list.map((s) => {
+  $('#sres').innerHTML = '<div class="count">' + list.length + ' mostrati · ' + ok + ' di 90 collegati</div>' + list.map((s) => {
     const m = linked[s[0]] || [];
-    return '<div class="srow' + (m.length ? ' ok' : '') + '"' + (m.length ? ' data-a="edit-element" data-id="' + m[0].id + '" style="cursor:pointer"' : '') + '><span class="sn">' + s[0] + '</span><span class="sx">' + esc(s[1]) + (s[2] !== s[1] ? '<br><span class="muted small">' + esc(s[2]) + '</span>' : '') + (m.length ? '<br><span class="small">' + m.map((e) => '#' + e.id + ' ' + esc(e.content_name || '')).join(', ') + '</span>' : '') + '</span></div>';
+    return '<div class="srow' + (m.length ? ' ok' : '') + '"' + (m.length ? ' data-a="edit-element" data-id="' + m[0].id + '" style="cursor:pointer"' : '') + '><span class="sn">' + s[0] + '</span><span class="sx">' + esc(s[1]) + (s[2] !== s[1] ? ' <span class="muted small">· ' + esc(s[2]) + '</span>' : '') + '</span>' + (m.length ? '<span class="sl">' + m.map((e) => '#' + e.id + ' ' + esc(e.content_name || '')).join(', ') + '</span>' : '') + '</div>';
   }).join('');
 }
 function admDiag() {
@@ -2017,6 +2077,7 @@ const actions = {
   'todo-kind': (el) => { state.todoKind = el.dataset.k; document.querySelectorAll('[data-a=todo-kind]').forEach((b) => b.classList.toggle('on', b === el)); },
   yr: (el) => { const b = document.getElementById(el.dataset.id); if (b) b.classList.toggle('hidden'); },
   atab: (el) => { state.adm = el.dataset.k; renderAdmin(); },
+  smf: (el) => { state.smf = el.dataset.k; admSmorfia(); },
   scan: () => scanLinks(),
   'tgl-broken': (el) => toggleBroken(el.dataset.id),
   'log-count': () => logCount(),
@@ -2058,6 +2119,7 @@ document.addEventListener('input', (e) => {
   else if (t.id && t.id.startsWith('th-') && $('#th-prev')) updateThemePreview();
   else if (t.id === 'mq') { state.manage.q = t.value; drawManageList(); }
   else if (t.id === 'smq') { state.smq = t.value; drawSmorfia(); }
+  else if (t.id === 'el-video' || t.id === 'el-playlist' || t.id === 'el-song' || t.id === 'el-sv') elPreviewSoon();
   else if (t.id === 'itq') { state.itq = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
 });
 document.addEventListener('keydown', (e) => {
