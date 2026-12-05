@@ -864,12 +864,12 @@ async function mSaveMerge() {
 }
 
 /* ---------- Da completare (voci senza label) ---------- */
-const TODO_SINCE = '2026-12-05';
-const todoList = () => state.log.filter((e) => !e.tags.length && (e.created_at || '').slice(0, 10) >= TODO_SINCE).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
+const TODO_SINCE = '2026-12-05T14:50:00Z';
+const todoList = () => state.log.filter((e) => !e.tags.length && e.created_at && Date.parse(e.created_at) >= Date.parse(TODO_SINCE)).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
 function renderTodo() {
   const k = state.todoKind || 'film';
   $('#view').innerHTML = pageHead('Da completare', '<button class="ib" data-a="todo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
-    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui. Mostro le voci aggiunte dal 5 dicembre 2026.</p>' +
+    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui.</p>' +
     '<div class="kbar">' + [['film', 'film'], ['book', 'book'], ['series', 'tv'], ['concert', 'music']].map(([kk, i]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="todo-kind" data-k="' + kk + '" aria-label="' + KIND[kk] + '">' + I(i, 20) + '</button>').join('') + '</div>' +
     '<input type="text" id="todo-in" placeholder="Titolo e premi Invio" autocomplete="off"><div id="todo-res"></div>';
   renderTodoList();
