@@ -1230,6 +1230,7 @@ function openEntry(id, pre) {
     const showPl = (k === 'film' || k === 'series' || k === 'other');
     $('#x-platform').classList.toggle('hidden', !showPl); $('#row-dp').classList.toggle('one', !showPl);
     $('#x-creator').classList.toggle('hidden', k === 'concert'); $('#x-year').classList.toggle('hidden', k === 'concert'); $('#row-cy').classList.toggle('hidden', k === 'concert');
+    $('#x-labels').classList.toggle('hidden', k === 'concert');
     $('#lb-title').textContent = k === 'concert' ? 'Artista principale' : k === 'quote' ? 'Citazione' : 'Titolo';
     $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : 'Autore';
   };
@@ -1240,12 +1241,12 @@ function openEntry(id, pre) {
     '<label class="f" id="lb-title">Titolo</label><div class="lkrow"><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() + '</div><div id="lkres"></div>' +
     '<div class="two" id="row-cy"><div id="x-creator"><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
     '<div id="x-year"><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
-    '<div class="two" id="row-dp"><div><label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place"></div>' +
+    '<div class="two" id="row-dp"><div><label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place" placeholder="Locale - Città (PR), CC"></div>' +
     '<div id="x-platform"><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
     '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
     '<div id="x-concert"><label class="f">Aperture (una o più)</label>' + tagEditorHtml('ed-open', 'Scrivi un artista e premi Invio') +
     '<label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div>' +
-    '<div class="lbrow"><label class="f">Label</label><button type="button" class="ib sm" data-a="lbl-expand" aria-label="Ingrandisci le label" title="Ingrandisci le label">' + I('expand', 18) + '</button></div>' + tagEditorHtml('ed-tags') +
+    '<div id="x-labels"><div class="lbrow"><label class="f">Label</label><button type="button" class="ib sm" data-a="lbl-expand" aria-label="Ingrandisci le label" title="Ingrandisci le label">' + I('expand', 18) + '</button></div>' + tagEditorHtml('ed-tags') + '</div>' +
     '<button type="button" class="chip' + (d.extra.todo ? ' on' : '') + '" id="ed-todo" data-a="ed-todo" style="margin-top:10px">' + I('flag', 15) + 'Da completare dopo</button></div>' +
     dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
     '<div class="actions">' + (e ? '<button class="btn danger" data-a="del-entry" data-id="' + e.id + '">Elimina</button>' : '') +
@@ -1262,12 +1263,12 @@ async function saveEntry(id) {
   const extra = Object.assign({}, sheet._extra);
   const setx = (k, v) => { if (v) extra[k] = v; else delete extra[k]; };
   if (kind === 'film' || kind === 'series') setx('country', g('#ed-country'));
-  if (kind === 'concert') { const op = tagEditorValue('ed-open'); delete extra.opener; if (op.length) extra.openers = op; else delete extra.openers; setx('festival', g('#ed-festival')); }
+  if (kind === 'concert') { const op = tagEditorValue('ed-open'); delete extra.opener; if (op.length) extra.openers = op; else delete extra.openers; setx('festival', g('#ed-festival')); const dy = parseInt(($('#ed-date').value || '').slice(0, 4), 10); if (extra.festival && !isNaN(dy)) extra.festival_edition = dy; else delete extra.festival_edition; }
   if ($('#ed-todo').classList.contains('on')) extra.todo = true; else delete extra.todo;
   const dt = $('#ed-date').value, year = kind === 'concert' ? (dt ? parseInt(dt.slice(0, 4), 10) : NaN) : parseInt($('#ed-year').value, 10);
   const row = {
     kind, title, creator: g('#ed-creator') || (kind === 'concert' ? title : null), year: isNaN(year) ? null : year,
-    entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: $('#x-platform').classList.contains('hidden') ? (id ? (state.log.find((x) => x.id === +id) || {}).platform || null : null) : (g('#ed-platform') || null),
+    entry_date: $('#ed-date').value || null, place: g('#ed-place').replace(/\s+/g, ' ') || null, platform: $('#x-platform').classList.contains('hidden') ? (id ? (state.log.find((x) => x.id === +id) || {}).platform || null : null) : (g('#ed-platform') || null),
     tags: tagEditorValue('ed-tags'), extra,
   };
   const q = id ? sb.from('log_entries').update(row).eq('id', +id) : sb.from('log_entries').insert(row);
