@@ -207,6 +207,10 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 const SUPABASE_URL = 'https://sail.fabspacelab.com';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkyODI4NDEwLCJleHAiOjE5NTA1MDg0MTB9.aZ3sGxa2v3-r4vfr4ZJWSA7NaUuoXuTCmpOHYgbj8bY';
 
+/* App Android (Capacitor): il login Google si fa nel browser di sistema e torna con un link profondo */
+const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const NATIVE_REDIRECT = 'com.panariel.app://login-callback';
+
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   db: { schema: 'panariel' },
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -1004,6 +1008,13 @@ function render() {
 /* ---------- eventi ---------- */
 const actions = {
   'login-google': async () => {
+    if (NATIVE) {
+      const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true } });
+      if (error) { $('#lgMsg').textContent = error.message; return; }
+      const B = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (B) await B.open({ url: data.url }); else location.href = data.url;
+      return;
+    }
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/app/' } });
     if (error) $('#lgMsg').textContent = error.message;
   },
@@ -1102,7 +1113,21 @@ $('#emailForm').addEventListener('submit', async (e) => {
   if (error) $('#lgMsg').textContent = 'Accesso non riuscito: ' + error.message;
 });
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+if (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener('appUrlOpen', async (ev) => {
+    if (!ev.url || !ev.url.startsWith('com.panariel.app://')) return;
+    try { if (window.Capacitor.Plugins.Browser) await window.Capacitor.Plugins.Browser.close(); } catch (e) { /* ignora */ }
+    const u = new URL(ev.url);
+    const code = u.searchParams.get('code');
+    const err = u.searchParams.get('error_description') || u.searchParams.get('error');
+    if (err) { $('#lgMsg').textContent = 'Accesso non riuscito: ' + err; return; }
+    if (code) {
+      const { error } = await sb.auth.exchangeCodeForSession(code);
+      if (error) $('#lgMsg').textContent = 'Accesso non riuscito: ' + error.message;
+    }
+  });
+}
+if (!NATIVE && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();
