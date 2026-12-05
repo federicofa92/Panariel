@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panariel Personale</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f1ea; --surface: #ebe7de; --line: rgba(20,20,20,.17); --line-strong: #141414;
+  --text: #141414; --muted: #6f6a60; --accent: #141414; --accent-text: #f4f1ea; --bar: #c2410c;
+  --danger: #b3261e;
+  --mono: 'IBM Plex Mono', 'Courier New', Courier, monospace;
+  --hand: 'Amatic SC', 'Courier New', cursive;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark;
+    --bg: #131312; --surface: #1d1d1b; --line: rgba(236,232,223,.18); --line-strong: #ece8df;
+    --text: #ece8df; --muted: #9a958a; --accent: #ece8df; --accent-text: #131312; --bar: #ff8a5c; --danger: #ff7b6e; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--mono); }
+body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+main { max-width: 760px; margin: 0 auto; padding: 4px 18px 100px; }
+
+/* intestazione */
+.top { max-width: 760px; margin: 0 auto; padding: 14px 18px 0; display: flex; align-items: baseline; justify-content: space-between; }
+.top .mark { font-family: var(--hand); font-size: 30px; line-height: 1; letter-spacing: .02em; }
+.top .who { font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+h1.sec { font-family: var(--hand); font-weight: 700; font-size: clamp(38px, 11vw, 54px); overflow-wrap: anywhere; line-height: .95; margin: 14px 0 6px; letter-spacing: .01em; }
+
+/* accesso */
+#login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; }
+#login img { width: 84px; height: auto; filter: grayscale(1); }
+#login h1 { margin: 0; font-family: var(--hand); font-size: 58px; line-height: 1; }
+.btn { border: 1px solid var(--line-strong); background: transparent; padding: 10px 16px; border-radius: 0; text-transform: uppercase; letter-spacing: .07em; font-size: 12px; font-weight: 500; }
+.btn:active { background: var(--surface); }
+.btn.primary { background: var(--accent); color: var(--accent-text); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn.block { width: 100%; }
+#emailForm { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); }
+input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], input[type=url], input[type=file], select, textarea {
+  width: 100%; padding: 10px 11px; border: 1px solid var(--line-strong); border-radius: 0; background: transparent; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { min-height: 84px; resize: vertical; }
+label.f { display: block; margin: 16px 0 5px; font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+input[type=range] { padding: 0; border: 0; accent-color: var(--accent); }
+input[type=color] { width: 56px; height: 38px; padding: 2px; border: 1px solid var(--line-strong); background: transparent; }
+
+/* barra, chip */
+.bar { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 5; }
+.icon { border: 1px solid var(--line-strong); background: transparent; width: 42px; height: 42px; flex: none; font-size: 17px; border-radius: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.chip { border: 1px solid var(--line-strong); background: transparent; border-radius: 0; padding: 5px 10px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
+.chip.on { background: var(--accent); color: var(--accent-text); }
+.count { font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 8px 0 4px; }
+
+/* righe del raccoglitore */
+.row { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.row .d { font-size: 11px; color: var(--muted); padding-top: 3px; line-height: 1.3; }
+.row .d b { display: block; font-weight: 500; color: var(--text); font-size: 12px; }
+.row .t { font-weight: 600; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.row .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.row .tg { margin-top: 5px; font-size: 11px; color: var(--muted); font-style: italic; }
+details.grp > summary { list-style: none; cursor: pointer; padding: 20px 0 4px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--line-strong); font-family: var(--hand); font-weight: 700; font-size: 32px; line-height: 1; }
+details.grp > summary .muted { font-family: var(--mono); font-size: 12px; font-weight: 400; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.more { width: 100%; margin: 18px 0; }
+
+/* liste */
+.card { display: flex; justify-content: space-between; align-items: baseline; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 14px 0; border-radius: 0; }
+.card .nm { font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1; }
+.badge { font-size: 10.5px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.head { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.head h2 { margin: 0; flex: 1; font-family: var(--hand); font-weight: 700; font-size: 40px; line-height: 1; overflow-wrap: anywhere; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); }
+.seg button { border: 0; background: transparent; padding: 7px 11px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.seg button.on { background: var(--accent); color: var(--accent-text); }
+.item { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.item .pos { width: 30px; text-align: right; font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1; color: var(--muted); flex: none; }
+.item .thumb { width: 44px; height: 64px; background: var(--surface) center/cover no-repeat; flex: none; }
+.item .body { flex: 1; min-width: 0; cursor: pointer; }
+.item .body .t { font-weight: 600; overflow-wrap: anywhere; }
+.item.done .t { text-decoration: line-through; color: var(--muted); }
+.mv { display: flex; flex-direction: column; gap: 2px; }
+.mv button { border: 1px solid var(--line-strong); background: transparent; padding: 0 9px; line-height: 20px; border-radius: 0; }
+.compact .crow { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.compact .crow .pos { width: 28px; color: var(--muted); text-align: right; flex: none; font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.tile { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--surface) center/cover no-repeat; cursor: pointer; color: #fff; }
+.tile .tl { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 9px 8px; background: linear-gradient(transparent, rgba(0,0,0,.82)); font-size: 12.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.tile .pn { position: absolute; top: 4px; left: 8px; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.tile.done { opacity: .5; }
+.quick { margin: 8px 0; }
+
+/* statistiche */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0; margin: 14px 0 4px; border: 1px solid var(--line-strong); }
+.stat { padding: 12px 14px; border-right: 1px solid var(--line-strong); }
+.stat:last-child { border-right: 0; }
+.stat b { display: block; font-family: var(--hand); font-size: 44px; line-height: 1; font-weight: 700; }
+.stat span { font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+.chart { margin: 26px 0; }
+.chart h3 { margin: 0 0 10px; font-family: var(--hand); font-size: 30px; line-height: 1; font-weight: 700; }
+.hb { display: grid; grid-template-columns: minmax(80px, 36%) 1fr; gap: 10px; align-items: center; margin: 4px 0; font-size: 12.5px; }
+.hb .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb .tr { display: flex; align-items: center; gap: 8px; }
+.hb .br { height: 12px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .vl { font-size: 12px; }
+
+/* generatore */
+.gen { text-align: center; }
+.gen .shake { background: none; border: 0; padding: 0; margin: 10px auto 4px; display: block; }
+.gen .shake img { width: 72px; filter: grayscale(1); }
+.gen .shaking { animation: shake .7s; }
+@keyframes shake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-9px) rotate(-5deg) } 40%,80% { transform: translateX(9px) rotate(5deg) } }
+#genout { margin-top: 14px; }
+#genout .gtext { margin: 14px 0; line-height: 1.05; overflow-wrap: anywhere; }
+#genout iframe { width: 100%; border: 0; aspect-ratio: 16 / 9; height: auto; }
+#genout iframe.sp { aspect-ratio: auto; height: 352px; }
+#genout iframe.sp1 { aspect-ratio: auto; height: 152px; }
+#genout img { max-width: 100%; height: auto; }
+.erow { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.erow .id { width: 38px; color: var(--muted); font-size: 11px; flex: none; text-align: right; }
+.erow .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.erow .ct { font-size: 10.5px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; flex: none; }
+.erow.broken .nm { color: var(--danger); }
+.themebox { border: 1px solid var(--line-strong); padding: 16px; margin: 10px 0; text-align: center; }
+
+/* navigazione e modali */
+nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--bg); border-top: 1px solid var(--line-strong); padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
+nav.tabs button { flex: 1; min-width: 0; border: 0; background: none; padding: 13px 0 11px; font-size: 9.5px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border-top: 3px solid transparent; margin-top: -1px; }
+nav.tabs button.on { color: var(--text); font-weight: 700; border-top-color: var(--accent); }
+.fab { position: fixed; right: 18px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 52px; height: 52px; border: 1px solid var(--line-strong); background: var(--accent); color: var(--accent-text); font-size: 26px; line-height: 1; border-radius: 0; box-shadow: 4px 4px 0 var(--line-strong); z-index: 15; }
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
+#modal.open { display: flex; }
+.sheet { background: var(--bg); width: min(640px, 100%); max-height: 92vh; overflow-y: auto; border-top: 3px solid var(--line-strong); padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { #modal { align-items: center; } .sheet { border: 1px solid var(--line-strong); } }
+.sheet h3 { margin: 0 0 4px; font-family: var(--hand); font-weight: 700; font-size: 38px; line-height: 1; }
+.actions { display: flex; gap: 8px; margin-top: 20px; }
+.actions .btn { flex: 1; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lk { border: 1px solid var(--line-strong); margin-top: 8px; }
+.lk button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px; }
+.lk button:last-child { border-bottom: 0; }
+.lk img { width: 34px; height: 50px; object-fit: cover; background: var(--surface); }
+.taglist { max-height: 46vh; overflow-y: auto; margin-top: 8px; }
+.taglist label { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.taglist input { width: auto; accent-color: var(--accent); }
+.taglist .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+input[type=checkbox] { accent-color: var(--accent); }
+.hint { font-size: 11.5px; color: var(--muted); margin: 5px 0 0; }
+hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); background: var(--accent); color: var(--accent-text); padding: 10px 16px; z-index: 80; max-width: 90%; display: none; font-size: 12.5px; }
+#toast.err { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <img src="icon-192.png" alt="Panariel">
+  <h1>Panariel</h1>
+  <p class="muted" style="margin:0">Il tuo raccoglitore privato di film, libri e concerti.</p>
+  <button class="btn primary" data-a="login-google" style="min-width:260px">Accedi con Google</button>
+  <button class="btn" data-a="toggle-email">Accedi con email e password</button>
+  <form id="emailForm" class="hidden" autocomplete="on">
+    <input type="email" id="lgEmail" placeholder="Email" autocomplete="username" required>
+    <input type="password" id="lgPass" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Entra</button>
+  </form>
+  <div id="lgMsg" class="small" style="color:var(--danger)"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top"><span class="mark">Panariel</span><span class="who" id="who"></span></header>
+  <main id="view"></main>
+  <button class="fab hidden" id="fab" data-a="fab" aria-label="Aggiungi">+</button>
+  <nav class="tabs">
+    <button data-a="tab" data-t="log">Raccoglitore</button>
+    <button data-a="tab" data-t="lists">Liste</button>
+    <button data-a="tab" data-t="stats">Statistiche</button>
+    <button data-a="tab" data-t="gen">Generatore</button>
+    <button data-a="tab" data-t="more">Altro</button>
+  </nav>
+</div>
+
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- configurazione ---------- */
+const SUPABASE_URL = 'https://sail.fabspacelab.com';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkyODI4NDEwLCJleHAiOjE5NTA1MDg0MTB9.aZ3sGxa2v3-r4vfr4ZJWSA7NaUuoXuTCmpOHYgbj8bY';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  db: { schema: 'panariel' },
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+/* ---------- utilità ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u.replace(/['"()\s<>]/g, (c) => encodeURIComponent(c)) : '');
+const fmtDate = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
+const lsGet = (k, def) => { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignora */ } };
+const KIND = { film: 'Film', book: 'Libro', series: 'Serie', concert: 'Concerto', quote: 'Citazione', other: 'Altro' };
+const KIND_CHIPS = [['all', 'Tutti'], ['film', 'Film'], ['book', 'Libri'], ['series', 'Serie'], ['concert', 'Concerti'], ['quote', 'Citazioni']];
+
+let toastTimer;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, err ? 6000 : 2500);
+}
+window.addEventListener('unhandledrejection', (e) => toast('Errore: ' + (e.reason && e.reason.message || e.reason), true));
+window.addEventListener('error', (e) => toast('Errore: ' + e.message, true));
+
+function openModal(html) { const m = $('#modal'); m.innerHTML = '<div class="sheet">' + html + '</div>'; m.classList.add('open'); }
+function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; }
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+
+/* ---------- stato ---------- */
+const state = {
+  user: null, log: [], cols: [], items: [],
+  tab: 'log',
+  f: { q: '', kind: 'all', tags: [], tagMode: 'all' },
+  o: Object.assign({ group: 'none', sort: 'date', undated: true }, lsGet('logOpts', {})),
+  shown: 150,
+  col: null, cq: '', ckind: 'all', itq: '', ittag: '', itstatus: 'all', reorder: false,
+  listView: lsGet('listView', 'rect'),
+  stat: { kind: 'film', year: 'all' },
+  gen: { sub: 'play', els: null, remaining: [], q: '', cat: 'all' },
+  theme: null,
+};
+const ADMIN_ID = '3ece683a-3152-4742-ae94-345ed24abfd7';
+const BUCKET = 'panariel-media';
+const isAdmin = () => !!(state.user && state.user.id === ADMIN_ID);
+
+/* ---------- accesso ---------- */
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  await onSession(data.session);
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'SIGNED_IN' && !state.user) onSession(session);
+    if (ev === 'SIGNED_OUT') { state.user = null; showLogin(); }
+  });
+}
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+async function onSession(session) {
+  if (!session) { showLogin(); return; }
+  state.user = session.user;
+  $('#who').textContent = (session.user.email || '').split('@')[0];
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#view').innerHTML = '<p class="muted">Caricamento…</p>';
+  try { await loadData(); } catch (e) { toast('Errore di caricamento: ' + e.message, true); }
+  loadTheme();
+  render();
+}
+async function fetchAll(table) {
+  let all = [], from = 0;
+  for (;;) {
+    const { data, error } = await sb.from(table).select('*').order('id').range(from, from + 999);
+    if (error) throw error;
+    all = all.concat(data);
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return all;
+}
+function prep(e) {
+  e.tags = e.tags || []; e.extra = e.extra || {};
+  e._s = fold([e.title, e.creator, e.year, e.place, e.platform, e.tags.join(' '), KIND[e.kind], e.notes,
+    e.extra.country, e.extra.opener, e.extra.festival, e.entry_date].filter((x) => x != null).join(' '));
+  return e;
+}
+async function loadData() {
+  const [l, c, i] = await Promise.all([fetchAll('log_entries'), fetchAll('collections'), fetchAll('collection_items')]);
+  state.log = l.map(prep); state.cols = c; state.items = i.map((x) => { x.tags = x.tags || []; return x; });
+}
+
+/* ---------- elenchi di appoggio ---------- */
+function allTags(list) {
+  const m = new Map();
+  (list || state.log).forEach((e) => e.tags.forEach((t) => m.set(t, (m.get(t) || 0) + 1)));
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'));
+}
+const distinct = (f) => [...new Set(state.log.map(f).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'it'));
+
+/* ---------- tag editor riusabile ---------- */
+function tagEditorHtml(id, all) {
+  return '<div class="tagedit" id="' + id + '"><div class="chips" data-chips></div>' +
+    '<input type="text" data-taginput list="' + id + '-dl" placeholder="Scegli o scrivi una label e premi Invio">' +
+    '<datalist id="' + id + '-dl">' + all.map((t) => '<option value="' + esc(t) + '">').join('') + '</datalist></div>';
+}
+function tagEditorInit(id, tags, all) {
+  const root = $('#' + id); root._tags = [...tags];
+  const draw = () => { root.querySelector('[data-chips]').innerHTML = root._tags.map((t, i) => '<button type="button" class="chip on" data-rm="' + i + '">' + esc(t) + ' ✕</button>').join(''); };
+  draw();
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { root._tags.splice(+b.dataset.rm, 1); draw(); } });
+  const inp = root.querySelector('[data-taginput]');
+  const add = () => {
+    inp.value.split(',').map((s) => s.trim()).filter(Boolean).forEach((t) => {
+      const ex = all.find((a) => fold(a) === fold(t)); const v = ex || t;
+      if (!root._tags.includes(v)) root._tags.push(v);
+    });
+    inp.value = ''; draw();
+  };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } });
+  inp.addEventListener('change', add);
+  inp.addEventListener('input', (e) => { if (!e.inputType || e.inputType === 'insertReplacementText') add(); });
+}
+const tagEditorValue = (id) => ($('#' + id) ? $('#' + id)._tags.slice() : []);
+
+/* ---------- ricerca informazioni (TMDB, Open Library) ---------- */
+async function tmdbSearch(q) {
+  const key = lsGet('tmdbKey', '');
+  if (!key) throw new Error('Manca la chiave TMDB: inseriscila nella scheda Altro');
+  const r = await fetch('https://api.themoviedb.org/3/search/multi?api_key=' + encodeURIComponent(key) + '&language=it-IT&include_adult=false&query=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('TMDB ha risposto ' + r.status + ' (controlla la chiave)');
+  const j = await r.json();
+  return (j.results || []).filter((x) => x.media_type === 'movie' || x.media_type === 'tv').slice(0, 8).map((x) => ({
+    source: 'tmdb', media: x.media_type, id: x.id, title: x.title || x.name,
+    year: parseInt((x.release_date || x.first_air_date || '').slice(0, 4), 10) || null,
+    poster: x.poster_path ? 'https://image.tmdb.org/t/p/w342' + x.poster_path : null,
+    sub: x.media_type === 'tv' ? 'Serie' : 'Film',
+  }));
+}
+function regionName(iso) {
+  try { return new Intl.DisplayNames(['it'], { type: 'region' }).of(iso); } catch (e) { return iso; }
+}
+async function tmdbDetails(it) {
+  const key = lsGet('tmdbKey', '');
+  const r = await fetch('https://api.themoviedb.org/3/' + it.media + '/' + it.id + '?api_key=' + encodeURIComponent(key) + '&language=it-IT&append_to_response=credits');
+  if (!r.ok) return {};
+  const j = await r.json();
+  const creator = it.media === 'movie'
+    ? ((j.credits && j.credits.crew) || []).filter((c) => c.job === 'Director').map((c) => c.name).join(', ')
+    : (j.created_by || []).map((c) => c.name).join(', ');
+  const iso = ((j.production_countries || [])[0] || {}).iso_3166_1 || (j.origin_country || [])[0] || '';
+  return { creator, country: iso ? regionName(iso) : '' };
+}
+async function olSearch(q) {
+  const r = await fetch('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=8&fields=key,title,author_name,first_publish_year,cover_i');
+  if (!r.ok) throw new Error('Open Library ha risposto ' + r.status);
+  const j = await r.json();
+  return (j.docs || []).map((d) => ({
+    source: 'ol', title: d.title, creator: (d.author_name || [])[0] || '', year: d.first_publish_year || null,
+    poster: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null, sub: (d.author_name || [])[0] || '',
+  }));
+}
+let lkResults = [];
+function lookupBlock(kindGetter) {
+  return '<button type="button" class="btn block" data-a="lookup" style="margin-top:6px">🔍 Cerca informazioni online</button><div id="lkres"></div>';
+}
+async function runLookup(kind, title, mode) {
+  const box = $('#lkres'); if (!title.trim()) { box.innerHTML = '<p class="muted small">Scrivi prima il titolo.</p>'; return; }
+  box.innerHTML = '<p class="muted small">Cerco…</p>';
+  try {
+    if (mode === 'book' || kind === 'book') lkResults = await olSearch(title);
+    else if (mode === 'film' || kind === 'film' || kind === 'series') lkResults = await tmdbSearch(title);
+    else { box.innerHTML = '<p class="muted small">Per questa tipologia non c\'è una ricerca online: compila a mano.</p>'; return; }
+  } catch (e) { box.innerHTML = '<p class="small" style="color:var(--danger)">' + esc(e.message) + '</p>'; return; }
+  if (!lkResults.length) { box.innerHTML = '<p class="muted small">Nessun risultato.</p>'; return; }
+  box.innerHTML = '<div class="lk">' + lkResults.map((r, i) => '<button type="button" data-a="lk-pick" data-i="' + i + '">' +
+    (r.poster ? '<img src="' + esc(safeUrl(r.poster)) + '" alt="">' : '<img alt="">') +
+    '<span><b>' + esc(r.title) + '</b><br><span class="muted small">' + esc([r.sub, r.year].filter(Boolean).join(' · ')) + '</span></span></button>').join('') + '</div>' +
+    (lkResults[0].source === 'tmdb' ? '<p class="muted small">Dati da TMDB.</p>' : '<p class="muted small">Dati da Open Library.</p>');
+}
+
+/* ---------- Raccoglitore ---------- */
+function filteredLog() {
+  const f = state.f, terms = fold(f.q).split(/\s+/).filter(Boolean);
+  const r = state.log.filter((e) => {
+    if (f.kind !== 'all' && e.kind !== f.kind) return false;
+    if (!state.o.undated && !e.entry_date) return false;
+    if (f.tags.length) {
+      const has = (t) => e.tags.includes(t);
+      if (f.tagMode === 'all' ? !f.tags.every(has) : !f.tags.some(has)) return false;
+    }
+    return terms.every((t) => e._s.includes(t));
+  });
+  const s = state.o.sort;
+  const byDate = (a, b) => {
+    if (a.entry_date && b.entry_date) return a.entry_date < b.entry_date ? 1 : a.entry_date > b.entry_date ? -1 : (b.seq || 0) - (a.seq || 0);
+    if (a.entry_date) return -1; if (b.entry_date) return 1;
+    return (b.seq || 0) - (a.seq || 0) || b.id - a.id;
+  };
+  if (s === 'date') r.sort(byDate);
+  else if (s === 'date_asc') r.sort((a, b) => -byDate(a, b));
+  else if (s === 'title') r.sort((a, b) => a.title.localeCompare(b.title, 'it'));
+  else if (s === 'year') r.sort((a, b) => (b.year || 0) - (a.year || 0) || byDate(a, b));
+  else if (s === 'year_asc') r.sort((a, b) => (a.year || 9999) - (b.year || 9999) || byDate(a, b));
+  return r;
+}
+const GROUPS = {
+  none: ['Nessuno', null],
+  year: ['Anno di visione', (e) => (e.entry_date ? e.entry_date.slice(0, 4) : 'Senza data')],
+  oyear: ['Anno dell\'opera', (e) => (e.year ? String(e.year) : 'Senza anno')],
+  decade: ['Decennio dell\'opera', (e) => (e.year ? Math.floor(e.year / 10) * 10 + '-' + (Math.floor(e.year / 10) * 10 + 9) : 'Senza anno')],
+  kind: ['Tipologia', (e) => KIND[e.kind]],
+  creator: ['Autore / regista', (e) => e.creator || '—'],
+  platform: ['Piattaforma', (e) => e.platform || '—'],
+  place: ['Luogo', (e) => e.place || '—'],
+  country: ['Paese del regista', (e) => e.extra.country || '—'],
+};
+function rowHtml(e) {
+  const sub = [e.kind === 'film' || e.kind === 'series' || e.kind === 'book' ? e.creator : (e.kind === 'concert' && e.extra.opener ? 'con ' + e.extra.opener : e.creator && e.kind !== 'concert' ? e.creator : ''),
+    e.year, e.kind !== 'film' ? KIND[e.kind] : '', e.platform, e.place].filter(Boolean).join(' · ');
+  const dt = e.entry_date ? '<b>' + esc(e.entry_date.slice(8, 10) + '/' + e.entry_date.slice(5, 7)) + '</b>' + esc(e.entry_date.slice(0, 4)) : '<b>—</b>';
+  return '<div class="row" data-a="edit-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + '</div>' +
+    (sub ? '<div class="s">' + esc(sub) + '</div>' : '') +
+    (e.tags.length ? '<div class="tg">' + esc(e.tags.slice(0, 7).join(' · ')) + (e.tags.length > 7 ? ' · +' + (e.tags.length - 7) : '') + '</div>' : '') +
+    '</div></div>';
+}
+function renderLogControls() {
+  const f = state.f;
+  return '<div class="bar"><input type="search" id="q" placeholder="Cerca titolo, autore, luogo, piattaforma, label…" value="' + esc(f.q) + '">' +
+    '<button class="icon" data-a="opts" aria-label="Opzioni">⋮</button></div>' +
+    '<div class="chips">' + KIND_CHIPS.map(([k, l]) => '<button class="chip' + (f.kind === k ? ' on' : '') + '" data-a="kind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="chips"><button class="chip" data-a="tags-open">🏷 Label' + (f.tags.length ? ' (' + f.tags.length + ')' : '') + '</button>' +
+    f.tags.map((t, i) => '<button class="chip on" data-a="tag-rm" data-i="' + i + '">' + esc(t) + ' ✕</button>').join('') +
+    (f.tags.length > 1 ? '<span class="muted small" style="align-self:center">' + (f.tagMode === 'all' ? 'tutte' : 'almeno una') + '</span>' : '') + '</div>';
+}
+function renderLogResults() {
+  const r = filteredLog(), g = GROUPS[state.o.group];
+  let html = '<div class="count">' + r.length + ' di ' + state.log.length + ' elementi</div>';
+  if (!g[1]) {
+    html += r.slice(0, state.shown).map(rowHtml).join('');
+    if (r.length > state.shown) html += '<button class="btn more" data-a="more">Mostra altri ' + Math.min(150, r.length - state.shown) + '</button>';
+  } else {
+    const groups = new Map();
+    r.forEach((e) => { const k = g[1](e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    let keys = [...groups.keys()];
+    const numeric = ['year', 'oyear', 'decade'].includes(state.o.group);
+    keys.sort((a, b) => {
+      const last = (k) => k.startsWith('Senza') || k === '—';
+      if (last(a) !== last(b)) return last(a) ? 1 : -1;
+      if (numeric) return b.localeCompare(a, 'it', { numeric: true });
+      return groups.get(b).length - groups.get(a).length || a.localeCompare(b, 'it');
+    });
+    html += keys.map((k) => '<details class="grp" open><summary><span>' + esc(k) + '</span><span class="muted">' + groups.get(k).length + '</span></summary>' + groups.get(k).map(rowHtml).join('') + '</details>').join('');
+  }
+  if (!r.length) html += '<p class="muted">Nessun elemento con questi filtri.</p>';
+  $('#res').innerHTML = html;
+}
+function renderLog() {
+  $('#view').innerHTML = '<h1 class="sec">Raccoglitore</h1><div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
+  renderLogResults();
+}
+
+/* ---------- finestre del Raccoglitore ---------- */
+function openOpts() {
+  const sel = (id, opts, val) => '<select id="' + id + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+  openModal('<h3>Opzioni di visualizzazione</h3>' +
+    '<label class="f">Raggruppa per</label>' + sel('o-group', Object.entries(GROUPS).map(([k, v]) => [k, v[0]]), state.o.group) +
+    '<label class="f">Ordina per</label>' + sel('o-sort', [['date', 'Data (più recenti)'], ['date_asc', 'Data (più vecchi)'], ['title', 'Titolo A-Z'], ['year', 'Anno opera (recenti)'], ['year_asc', 'Anno opera (vecchi)']], state.o.sort) +
+    '<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="o-undated" style="width:auto"' + (state.o.undated ? ' checked' : '') + '> Mostra anche gli elementi senza data</label>' +
+    '<div class="actions"><button class="btn primary" data-a="close">Fatto</button></div>');
+  const apply = () => {
+    state.o = { group: $('#o-group').value, sort: $('#o-sort').value, undated: $('#o-undated').checked };
+    lsSet('logOpts', state.o); state.shown = 150; renderLogResults();
+  };
+  ['#o-group', '#o-sort', '#o-undated'].forEach((s) => $(s).addEventListener('change', apply));
+}
+function openTags() {
+  const all = allTags();
+  openModal('<h3>Label</h3><input type="search" id="tq" placeholder="Cerca tra le label…">' +
+    '<div class="chips" style="margin-top:10px"><button class="chip' + (state.f.tagMode === 'all' ? ' on' : '') + '" data-a="tagmode" data-m="all">Tutte le selezionate</button>' +
+    '<button class="chip' + (state.f.tagMode === 'any' ? ' on' : '') + '" data-a="tagmode" data-m="any">Almeno una</button></div>' +
+    '<div class="taglist" id="tlist"></div>' +
+    '<div class="actions"><button class="btn" data-a="tags-clear">Azzera</button><button class="btn primary" data-a="close">Applica</button></div>');
+  const draw = () => {
+    const q = fold($('#tq').value);
+    $('#tlist').innerHTML = all.filter(([t]) => !q || fold(t).includes(q)).map(([t, n]) =>
+      '<label><input type="checkbox" data-tg="' + esc(t) + '"' + (state.f.tags.includes(t) ? ' checked' : '') + '>' + esc(t) + '<span class="n">' + n + '</span></label>').join('');
+  };
+  draw();
+  $('#tq').addEventListener('input', draw);
+  $('#tlist').addEventListener('change', (e) => {
+    const t = e.target.dataset.tg; if (t == null) return;
+    state.f.tags = e.target.checked ? [...new Set([...state.f.tags, t])] : state.f.tags.filter((x) => x !== t);
+    state.shown = 150; $('#ctl').innerHTML = renderLogControls(); renderLogResults();
+  });
+}
+
+function openEntry(id) {
+  const e = id ? state.log.find((x) => x.id === +id) : null;
+  const d = e || { kind: 'film', title: '', creator: '', year: '', entry_date: new Date().toISOString().slice(0, 10), tags: [], place: '', platform: '', notes: '', extra: {} };
+  const kindOpts = Object.entries(KIND).map(([k, l]) => '<option value="' + k + '"' + (d.kind === k ? ' selected' : '') + '>' + l + '</option>').join('');
+  const dl = (id2, arr) => '<datalist id="' + id2 + '">' + arr.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>';
+  openModal('<h3>' + (e ? 'Modifica' : 'Nuovo elemento') + '</h3>' +
+    '<label class="f">Tipologia</label><select id="ed-kind">' + kindOpts + '</select>' +
+    '<label class="f" id="lb-title">Titolo</label><input type="text" id="ed-title" value="' + esc(d.title) + '">' + lookupBlock() +
+    '<div class="two"><div><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
+    '<div><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
+    '<div class="two"><div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div>' +
+    '<div><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
+    '<label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place">' +
+    '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
+    '<div id="x-concert" class="two"><div><label class="f">Apertura</label><input type="text" id="ed-opener" value="' + esc(d.extra.opener || '') + '"></div>' +
+    '<div><label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div></div>' +
+    '<label class="f">Label</label>' + tagEditorHtml('ed-tags', allTags().map((t) => t[0])) +
+    '<label class="f">Note</label><textarea id="ed-notes">' + esc(d.notes || '') + '</textarea>' +
+    dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
+    '<div class="actions">' + (e ? '<button class="btn danger" data-a="del-entry" data-id="' + e.id + '">Elimina</button>' : '') +
+    '<button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="save-entry" data-id="' + (e ? e.id : '') + '">Salva</button></div>');
+  const sheet = $('.sheet'); sheet._extra = Object.assign({}, d.extra);
+  tagEditorInit('ed-tags', d.tags, allTags().map((t) => t[0]));
+  const sync = () => {
+    const k = $('#ed-kind').value;
+    $('#x-film').classList.toggle('hidden', !(k === 'film' || k === 'series'));
+    $('#x-concert').classList.toggle('hidden', k !== 'concert');
+    $('#lb-title').textContent = k === 'concert' ? 'Artista principale' : k === 'quote' ? 'Citazione' : 'Titolo';
+    $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : k === 'concert' ? 'Artista (come sopra)' : 'Autore';
+  };
+  $('#ed-kind').addEventListener('change', sync); sync();
+}
+async function saveEntry(id) {
+  const sheet = $('.sheet'), g = (s) => $(s).value.trim();
+  const kind = $('#ed-kind').value, title = g('#ed-title');
+  if (!title) { toast('Il titolo è obbligatorio', true); return; }
+  const extra = Object.assign({}, sheet._extra);
+  const setx = (k, v) => { if (v) extra[k] = v; else delete extra[k]; };
+  if (kind === 'film' || kind === 'series') setx('country', g('#ed-country'));
+  if (kind === 'concert') { setx('opener', g('#ed-opener')); setx('festival', g('#ed-festival')); }
+  const year = parseInt($('#ed-year').value, 10);
+  const row = {
+    kind, title, creator: g('#ed-creator') || (kind === 'concert' ? title : null), year: isNaN(year) ? null : year,
+    entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: g('#ed-platform') || null,
+    tags: tagEditorValue('ed-tags'), notes: g('#ed-notes') || null, extra,
+  };
+  const q = id ? sb.from('log_entries').update(row).eq('id', +id) : sb.from('log_entries').insert(row);
+  const { data, error } = await q.select().single();
+  if (error) { toast('Salvataggio non riuscito: ' + error.message, true); return; }
+  prep(data);
+  if (id) state.log[state.log.findIndex((x) => x.id === +id)] = data; else state.log.push(data);
+  closeModal(); toast('Salvato'); renderLogResults(); $('#ctl') && ($('#ctl').innerHTML = renderLogControls());
+}
+async function deleteEntry(id) {
+  if (!confirm('Eliminare definitivamente questo elemento?')) return;
+  const { error } = await sb.from('log_entries').delete().eq('id', +id);
+  if (error) { toast('Eliminazione non riuscita: ' + error.message, true); return; }
+  state.log = state.log.filter((x) => x.id !== +id); closeModal(); toast('Eliminato'); renderLogResults();
+}
+
+/* ---------- Liste e classifiche ---------- */
+const colItems = (id) => state.items.filter((i) => i.collection_id === id);
+function sortedItems(id) {
+  return colItems(id).sort((a, b) => (a.position == null ? 1e9 : a.position) - (b.position == null ? 1e9 : b.position) || a.title.localeCompare(b.title, 'it'));
+}
+const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+function cardHtml(c) {
+  return '<button class="card" data-a="open-col" data-id="' + c.id + '"><span><span class="nm">' + esc(c.name) + '</span><br><span class="badge">' + (c.kind === 'ranking' ? 'Classifica' : 'Lista') + '</span></span><span class="muted">' + colItems(c.id).length + '</span></button>';
+}
+function renderLists() {
+  if (state.col) return renderCollection();
+  const q = fold(state.cq);
+  const cols = state.cols.filter((c) => (state.ckind === 'all' || c.kind === state.ckind) && (!q || fold(c.name).includes(q)));
+  $('#view').innerHTML = '<h1 class="sec">Liste</h1><div class="bar"><input type="search" id="cq" placeholder="Cerca liste e classifiche…" value="' + esc(state.cq) + '"></div>' +
+    '<div class="chips">' + [['all', 'Tutte'], ['list', 'Liste'], ['ranking', 'Classifiche']].map(([k, l]) => '<button class="chip' + (state.ckind === k ? ' on' : '') + '" data-a="ckind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div id="cres">' + (cols.length ? cols.map(cardHtml).join('') : '<p class="muted">Nessuna lista.</p>') + '</div>';
+}
+function renderCollection() {
+  const c = state.cols.find((x) => x.id === state.col);
+  if (!c) { state.col = null; return renderLists(); }
+  $('#view').innerHTML = '<div class="head"><button class="icon" data-a="back" aria-label="Indietro">←</button><h2>' + esc(c.name) + '</h2><button class="icon" data-a="col-menu" aria-label="Menu">⋮</button></div>' +
+    '<div class="head" style="justify-content:space-between"><div class="seg">' + [['rect', '▭ Righe'], ['tile', '▦ Tile'], ['compact', '≡ Titoli']].map(([v, l]) => '<button data-a="lview" data-v="' + v + '" class="' + (state.listView === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (c.kind === 'ranking' ? '<button class="chip' + (state.reorder ? ' on' : '') + '" data-a="reorder">↕ Riordina</button>' : '') + '</div>' +
+    '<div id="ctl2"></div><input type="text" class="quick" id="quick" placeholder="Aggiungi una voce e premi Invio">' + '<div id="ires"></div>';
+  renderColControls(c); renderColItems(c);
+}
+function renderColControls(c) {
+  const tags = allTags(colItems(c.id)).map((t) => t[0]);
+  $('#ctl2').innerHTML = '<div class="two"><input type="search" id="itq" placeholder="Filtra voci…" value="' + esc(state.itq) + '">' +
+    '<select id="itstatus"' + (c.kind === 'ranking' ? ' class="hidden"' : '') + '>' + [['all', 'Tutte'], ['todo', 'Da fare'], ['done', 'Fatte']].map(([v, l]) => '<option value="' + v + '"' + (state.itstatus === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+    (tags.length ? '<select id="ittag" style="margin-top:8px"><option value="">Tutte le label</option>' + tags.map((t) => '<option' + (state.ittag === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' : '');
+}
+function renderColItems(c) {
+  const q = fold(state.itq);
+  const all = sortedItems(c.id);
+  const items = all.filter((i) => (!q || fold(i.title + ' ' + (i.note || '') + ' ' + i.tags.join(' ')).includes(q)) &&
+    (!state.ittag || i.tags.includes(state.ittag)) &&
+    (c.kind === 'ranking' || state.itstatus === 'all' || (state.itstatus === 'done') === !!i.done));
+  const rank = c.kind === 'ranking';
+  const num = (i, n) => (rank ? (i.position != null ? i.position : n + 1) : '');
+  let html = '<div class="count">' + items.length + ' voci</div>';
+  if (state.listView === 'tile') {
+    html += '<div class="tiles">' + items.map((i, n) => {
+      const u = safeUrl(i.image_url);
+      const st = u ? 'background-image:url(\'' + u + '\')' : 'background:hsl(' + hue(i.title) + ',35%,38%)';
+      return '<div class="tile' + (i.done ? ' done' : '') + '" style="' + st + '" data-a="edit-item" data-id="' + i.id + '">' + (rank ? '<span class="pn">' + num(i, n) + '</span>' : '') + '<div class="tl">' + esc(i.title) + '</div></div>';
+    }).join('') + '</div>';
+  } else if (state.listView === 'compact') {
+    html += '<div class="compact">' + items.map((i, n) => '<div class="crow" data-a="edit-item" data-id="' + i.id + '">' +
+      (rank ? '<span class="pos">' + num(i, n) + '</span>' : '<input type="checkbox" data-done="' + i.id + '" style="width:auto"' + (i.done ? ' checked' : '') + '>') +
+      '<span style="flex:1;' + (i.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + esc(i.title) + '</span>' +
+      (state.reorder && rank ? '<span class="mv"><button data-a="mv" data-id="' + i.id + '" data-d="-1">▲</button><button data-a="mv" data-id="' + i.id + '" data-d="1">▼</button></span>' : '') + '</div>').join('') + '</div>';
+  } else {
+    html += items.map((i, n) => {
+      const u = safeUrl(i.image_url);
+      return '<div class="item' + (i.done ? ' done' : '') + '">' +
+        (rank ? '<span class="pos">' + num(i, n) + '</span>' : '<input type="checkbox" data-done="' + i.id + '" style="width:auto"' + (i.done ? ' checked' : '') + '>') +
+        (u ? '<div class="thumb" style="background-image:url(\'' + u + '\')"></div>' : '') +
+        '<div class="body" data-a="edit-item" data-id="' + i.id + '"><div class="t">' + esc(i.title) + '</div>' + (i.note ? '<div class="s muted small">' + esc(i.note) + '</div>' : '') +
+        (i.tags.length ? '<div class="tg" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + i.tags.map((t) => '<span class="tagpill">' + esc(t) + '</span>').join('') + '</div>' : '') + '</div>' +
+        (state.reorder && rank ? '<span class="mv"><button data-a="mv" data-id="' + i.id + '" data-d="-1">▲</button><button data-a="mv" data-id="' + i.id + '" data-d="1">▼</button></span>' : '') + '</div>';
+    }).join('');
+  }
+  if (!items.length) html += '<p class="muted">Nessuna voce.</p>';
+  $('#ires').innerHTML = html;
+}
+async function quickAdd(title) {
+  const c = state.cols.find((x) => x.id === state.col); if (!c || !title.trim()) return;
+  const pos = Math.max(0, ...colItems(c.id).map((i) => i.position || 0)) + 1;
+  const { data, error } = await sb.from('collection_items').insert({ collection_id: c.id, title: title.trim(), position: pos }).select().single();
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  data.tags = data.tags || []; state.items.push(data); renderColControls(c); renderColItems(c);
+}
+function openItem(id) {
+  const c = state.cols.find((x) => x.id === state.col); const i = state.items.find((x) => x.id === +id); if (!i) return;
+  const rank = c.kind === 'ranking';
+  openModal('<h3>Modifica voce</h3><label class="f">Titolo</label><input type="text" id="it-title" value="' + esc(i.title) + '">' +
+    '<div class="two"><button type="button" class="btn" data-a="lookup" data-mode="film" style="margin-top:8px">🔍 Film / serie</button><button type="button" class="btn" data-a="lookup" data-mode="book" style="margin-top:8px">🔍 Libro</button></div><div id="lkres"></div>' +
+    '<label class="f">Nota</label><textarea id="it-note">' + esc(i.note || '') + '</textarea>' +
+    '<label class="f">Immagine (indirizzo)</label><input type="url" id="it-img" value="' + esc(i.image_url || '') + '" placeholder="https://…">' +
+    (rank ? '<label class="f">Posizione</label><input type="number" id="it-pos" value="' + esc(i.position == null ? '' : i.position) + '">' : '<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="it-done" style="width:auto"' + (i.done ? ' checked' : '') + '> Fatto / visto</label>') +
+    '<label class="f">Label</label>' + tagEditorHtml('it-tags', allTags(colItems(c.id)).map((t) => t[0])) +
+    '<div class="actions"><button class="btn danger" data-a="del-item" data-id="' + i.id + '">Elimina</button><button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="save-item" data-id="' + i.id + '">Salva</button></div>');
+  tagEditorInit('it-tags', i.tags, allTags().map((t) => t[0]));
+}
+async function saveItem(id) {
+  const i = state.items.find((x) => x.id === +id), c = state.cols.find((x) => x.id === state.col);
+  const title = $('#it-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
+  const pos = c.kind === 'ranking' ? parseInt($('#it-pos').value, 10) : i.position;
+  const row = { title, note: $('#it-note').value.trim() || null, image_url: $('#it-img').value.trim() || null,
+    tags: tagEditorValue('it-tags'), position: isNaN(pos) ? null : pos, done: c.kind === 'ranking' ? i.done : $('#it-done').checked };
+  const { data, error } = await sb.from('collection_items').update(row).eq('id', +id).select().single();
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  data.tags = data.tags || []; state.items[state.items.findIndex((x) => x.id === +id)] = data;
+  closeModal(); renderColControls(c); renderColItems(c);
+}
+async function deleteItem(id) {
+  if (!confirm('Eliminare questa voce?')) return;
+  const { error } = await sb.from('collection_items').delete().eq('id', +id);
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.items = state.items.filter((x) => x.id !== +id); closeModal(); const c = state.cols.find((x) => x.id === state.col); renderColControls(c); renderColItems(c);
+}
+async function toggleDone(id, v) {
+  const { error } = await sb.from('collection_items').update({ done: v }).eq('id', +id);
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.items.find((x) => x.id === +id).done = v; renderColItems(state.cols.find((x) => x.id === state.col));
+}
+async function moveItem(id, dir) {
+  const c = state.cols.find((x) => x.id === state.col), arr = sortedItems(c.id);
+  const idx = arr.findIndex((x) => x.id === +id), j = idx + dir; if (j < 0 || j >= arr.length) return;
+  arr.forEach((it, n) => { it._p = n + 1; });
+  const t = arr[idx]._p; arr[idx]._p = arr[j]._p; arr[j]._p = t;
+  const changed = arr.filter((it) => it.position !== it._p);
+  const res = await Promise.all(changed.map((it) => sb.from('collection_items').update({ position: it._p }).eq('id', it.id)));
+  const bad = res.find((r) => r.error); if (bad) { toast('Non riuscito: ' + bad.error.message, true); return; }
+  changed.forEach((it) => { it.position = it._p; }); renderColItems(c);
+}
+function openNewCollection() {
+  openModal('<h3>Nuova raccolta</h3><label class="f">Nome</label><input type="text" id="nc-name">' +
+    '<label class="f">Tipo</label><select id="nc-kind"><option value="list">Lista</option><option value="ranking">Classifica (numerata)</option></select>' +
+    '<div class="actions"><button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="save-col">Crea</button></div>');
+}
+async function saveCollection() {
+  const name = $('#nc-name').value.trim(); if (!name) { toast('Serve un nome', true); return; }
+  const { data, error } = await sb.from('collections').insert({ name, kind: $('#nc-kind').value }).select().single();
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.cols.push(data); state.col = data.id; closeModal(); renderLists();
+}
+function openColMenu() {
+  const c = state.cols.find((x) => x.id === state.col);
+  openModal('<h3>' + esc(c.name) + '</h3><button class="btn block" data-a="col-rename">Rinomina</button>' +
+    '<button class="btn block" style="margin-top:8px" data-a="col-kind">Trasforma in ' + (c.kind === 'ranking' ? 'lista' : 'classifica') + '</button>' +
+    '<button class="btn block danger" style="margin-top:8px" data-a="col-del">Elimina con tutte le sue voci</button>' +
+    '<div class="actions"><button class="btn" data-a="close">Chiudi</button></div>');
+}
+async function updateCol(patch) {
+  const c = state.cols.find((x) => x.id === state.col);
+  const { data, error } = await sb.from('collections').update(patch).eq('id', c.id).select().single();
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.cols[state.cols.findIndex((x) => x.id === c.id)] = data; closeModal(); renderLists();
+}
+async function deleteCol() {
+  const c = state.cols.find((x) => x.id === state.col);
+  if (!confirm('Eliminare "' + c.name + '" e tutte le sue voci?')) return;
+  const { error } = await sb.from('collections').delete().eq('id', c.id);
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  state.items = state.items.filter((i) => i.collection_id !== c.id); state.cols = state.cols.filter((x) => x.id !== c.id);
+  state.col = null; closeModal(); renderLists();
+}
+
+/* ---------- Statistiche ---------- */
+function bars(title, pairs, limit) {
+  if (!pairs.length) return '';
+  const rows = pairs.slice(0, limit || 15), max = Math.max(...rows.map((r) => r[1]));
+  return '<div class="chart"><h3>' + esc(title) + '</h3>' + rows.map((r) =>
+    '<div class="hb" title="' + esc(r[0] + ': ' + r[1]) + '"><div class="lb">' + esc(r[0]) + '</div><div class="tr"><div class="br" style="width:' + Math.max(1, Math.round(r[1] / max * 100)) + '%"></div><span class="vl">' + r[1] + '</span></div></div>').join('') + '</div>';
+}
+function countBy(arr, fn) {
+  const m = new Map(); arr.forEach((e) => { const k = fn(e); if (k == null || k === '') return; m.set(k, (m.get(k) || 0) + 1); });
+  return [...m.entries()];
+}
+const byCount = (p) => p.sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'it'));
+const byKeyAsc = (p) => p.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'it', { numeric: true }));
+function renderStats() {
+  const s = state.stat, kinds = [['film', 'Film'], ['book', 'Libri'], ['concert', 'Concerti'], ['series', 'Serie']];
+  const base = state.log.filter((e) => e.kind === s.kind);
+  const years = [...new Set(base.filter((e) => e.entry_date).map((e) => e.entry_date.slice(0, 4)))].sort().reverse();
+  const data = s.year === 'all' ? base : base.filter((e) => e.entry_date && e.entry_date.startsWith(s.year));
+  const undated = base.filter((e) => !e.entry_date).length;
+  let html = '<h1 class="sec">Statistiche</h1><div class="chips">' + kinds.map(([k, l]) => '<button class="chip' + (s.kind === k ? ' on' : '') + '" data-a="skind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<select id="syear"><option value="all">Tutti gli anni di visione</option>' + years.map((y) => '<option' + (s.year === y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select>';
+  const withDate = data.filter((e) => e.entry_date).length;
+  html += '<div class="cards"><div class="stat"><b>' + data.length + '</b><span>' + KIND[s.kind] + (s.year === 'all' ? ' totali' : ' nel ' + s.year) + '</span></div>' +
+    '<div class="stat"><b>' + new Set(data.map((e) => e.creator).filter(Boolean)).size + '</b><span>' + (s.kind === 'book' ? 'autori' : s.kind === 'concert' ? 'artisti' : 'registi') + '</span></div>' +
+    (s.year === 'all' ? '<div class="stat"><b>' + undated + '</b><span>senza data</span></div>' : '') + '</div>';
+  const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  const dated = data.filter((e) => e.entry_date);
+  const perYear = byKeyAsc(countBy(dated, (e) => e.entry_date.slice(0, 4)));
+  const perMonth = MONTHS.map((m, i) => [m, dated.filter((e) => +e.entry_date.slice(5, 7) === i + 1).length]);
+  const decade = (e) => (e.year ? Math.floor(e.year / 10) * 10 + '-' + (Math.floor(e.year / 10) * 10 + 9) : null);
+  if (s.kind === 'film' || s.kind === 'series') {
+    html += bars('Per regista', byCount(countBy(data, (e) => e.creator)), 15) +
+      (s.year === 'all' ? bars('Per anno di visione', perYear, 30) : '') +
+      bars(s.year === 'all' ? 'Per mese (tutti gli anni)' : 'Per mese', perMonth, 12) +
+      bars('Per decennio dell\'opera', byKeyAsc(countBy(data, decade)), 20) +
+      bars('Per paese del regista', byCount(countBy(data, (e) => e.extra.country)), 15) +
+      bars('Per piattaforma', byCount(countBy(data, (e) => e.platform)), 12) +
+      bars('Label più usate', byCount(countBy(data.flatMap((e) => e.tags), (t) => t)), 15);
+  } else if (s.kind === 'book') {
+    html += bars('Per autore', byCount(countBy(data, (e) => e.creator)), 15) +
+      (s.year === 'all' ? bars('Per anno di lettura', perYear, 30) : '') +
+      bars('Per decennio di pubblicazione', byKeyAsc(countBy(data, decade)), 20);
+  } else if (s.kind === 'concert') {
+    html += bars('Per artista', byCount(countBy(data, (e) => e.title)), 15) +
+      (s.year === 'all' ? bars('Per anno', perYear, 30) : bars('Per mese', perMonth, 12)) +
+      bars('Per luogo', byCount(countBy(data, (e) => e.place)), 12) +
+      bars('Per festival', byCount(countBy(data, (e) => e.extra.festival)), 12);
+  }
+  if (s.year !== 'all' && withDate !== data.length) html += '<p class="muted small">Alcuni elementi non hanno data.</p>';
+  if (!data.length) html += '<p class="muted">Nessun dato.</p>';
+  $('#view').innerHTML = html;
+}
+
+/* ---------- Generatore ---------- */
+const CAT = { text: 'Testo', video: 'Video', image: 'Immagine', playlist: 'Playlist', 'spotify-song': 'Song', streetview: 'Street View' };
+const catOf = (type) => (type === 'text' ? 'text' : type.startsWith('text-') ? type.slice(5) : type);
+const FONTS_GOOGLE = ['Amatic SC', 'Just Another Hand', 'Caveat', 'Permanent Marker', 'Special Elite', 'Courier Prime', 'IBM Plex Mono', 'Space Mono', 'Inter', 'Libre Baskerville', 'Playfair Display', 'Cormorant Garamond', 'DM Serif Display', 'Bebas Neue', 'Archivo Black', 'Lora'];
+const THEME_DEFAULT = { headerFont: 'Amatic SC', textFont: 'Amatic SC', bodyFont: 'Courier New', textSize: 60, bg: '#ffffff', fg: '#000000' };
+function loadGoogleFont(name) {
+  if (!FONTS_GOOGLE.includes(name)) return;
+  const id = 'gf-' + name.replace(/ /g, '-'); if (document.getElementById(id)) return;
+  const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + '&display=swap'; document.head.appendChild(l);
+}
+async function loadTheme() {
+  let saved = {};
+  try { const { data } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle(); if (data && data.value) saved = data.value; } catch (e) { /* tabella assente */ }
+  state.theme = Object.assign({}, THEME_DEFAULT, saved); loadGoogleFont(state.theme.textFont);
+}
+async function loadElements() {
+  if (state.gen.els) return;
+  state.gen.els = await fetchAll('elements');
+}
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const richText = (t) => esc(t).replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+function elementHtml(el) {
+  const th = state.theme || THEME_DEFAULT, size = Math.min(th.textSize, 56);
+  const c = el.content, type = el.type, cat = catOf(type);
+  let text = '', media = c;
+  if (type === 'text') text = c; else if (type.startsWith('text-')) { text = c[0]; media = c[1]; }
+  let h = '';
+  if (text) h += '<p class="gtext" style="font-family:\'' + esc(th.textFont) + '\',cursive;font-size:' + size + 'px">' + richText(text) + '</p>';
+  const m = esc(media);
+  if (cat === 'video') h += '<iframe src="' + m + '" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>';
+  else if (cat === 'image') h += '<img src="' + m + '" alt="">';
+  else if (cat === 'playlist') h += '<iframe class="sp" src="https://open.spotify.com/embed/playlist/' + m + '" allow="encrypted-media" loading="lazy"></iframe>';
+  else if (cat === 'spotify-song') h += '<iframe class="sp1" src="https://open.spotify.com/embed/track/' + m + '" allow="encrypted-media" loading="lazy"></iframe>';
+  else if (cat === 'streetview') h += '<iframe src="' + m + '" allowfullscreen loading="lazy"></iframe>';
+  return h;
+}
+async function genNext() {
+  const g = state.gen; await loadElements();
+  if (!g.els.length) { $('#genout').innerHTML = '<p class="muted">Nessun elemento.</p>'; return; }
+  let seen = lsGet('appSeen', []);
+  if (!g.remaining.length) {
+    let rem = g.els.filter((e) => !seen.includes(e.id));
+    if (!rem.length) { seen = []; rem = g.els.slice(); }
+    g.remaining = shuffle(rem);
+  }
+  const el = g.remaining.pop(); seen.push(el.id); lsSet('appSeen', seen);
+  if ($('#genout')) $('#genout').innerHTML = elementHtml(el);
+}
+function elName(e) {
+  if (e.content_name) return e.content_name;
+  const t = e.type === 'text' ? e.content : (Array.isArray(e.content) ? e.content[0] : '');
+  return String(t || '').replace(/<br\s*\/?>/gi, ' ').slice(0, 60) || '(senza nome)';
+}
+function renderGen() {
+  const g = state.gen, admin = isAdmin();
+  if (!admin) g.sub = 'play';
+  let h = '<h1 class="sec">Generatore</h1>';
+  if (admin) h += '<div class="seg" style="margin:6px 0 10px">' + [['play', 'Genera'], ['items', 'Elementi']].map(([v, l]) => '<button data-a="gsub" data-v="' + v + '" class="' + (g.sub === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+  if (g.sub === 'items' && admin) {
+    h += '<div class="bar"><input type="search" id="gq" placeholder="Cerca per nome, testo, link…" value="' + esc(g.q) + '"></div>' +
+      '<div class="chips">' + [['all', 'Tutte'], ...Object.entries(CAT)].map(([k, l]) => '<button class="chip' + (g.cat === k ? ' on' : '') + '" data-a="gcat" data-k="' + k + '">' + l + '</button>').join('') + '</div><div id="gres"><p class="muted">Caricamento…</p></div>';
+    $('#view').innerHTML = h;
+    loadElements().then(renderElementList).catch((e) => toast('Errore: ' + e.message, true));
+  } else {
+    h += '<div class="gen"><button class="shake" data-a="gen-next" aria-label="Scuoti"><img id="shimg" src="../BWpanariello%20OK.png" onerror="this.onerror=null;this.src=\'icon-192.png\'" alt="Scuoti Panariel"></button>' +
+      '<p class="hint">tocca per scuotere</p><div id="genout"></div></div>';
+    $('#view').innerHTML = h;
+    genNext().catch((e) => toast('Errore: ' + e.message, true));
+  }
+}
+function renderElementList() {
+  const g = state.gen; if (!g.els || !$('#gres')) return; const q = fold(g.q);
+  const list = g.els.filter((e) => (g.cat === 'all' || catOf(e.type) === g.cat) && (!q || fold(elName(e) + ' ' + JSON.stringify(e.content)).includes(q))).sort((a, b) => b.id - a.id);
+  $('#gres').innerHTML = '<div class="count">' + list.length + ' elementi</div>' + list.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '" data-a="edit-element" data-id="' + e.id + '"><span class="id">#' + e.id + '</span><span class="nm">' + esc(elName(e)) + '</span><span class="ct">' + CAT[catOf(e.type)] + '</span></div>').join('');
+}
+
+/* ---------- Elementi del generatore (come nel pannello admin) ---------- */
+function toYoutubeEmbed(input) {
+  const url = input.trim(); if (url.includes('/embed/')) return url;
+  const w = url.match(/[?&]v=([^&]+)/), sh = url.match(/youtu\.be\/([^?&]+)/);
+  const id = w ? w[1] : sh ? sh[1] : null; return id ? 'https://www.youtube.com/embed/' + id : url;
+}
+function extractSpotifyId(input) {
+  const val = input.trim(), m = val.match(/(?:playlist|track)\/([a-zA-Z0-9]+)/);
+  return m ? m[1] + (val.includes('?') ? val.slice(val.indexOf('?')) : '') : val;
+}
+const textToStorage = (t) => t.replace(/\r\n|\r|\n/g, '<br>');
+const storageToText = (t) => (t || '').replace(/<br\s*\/?>/gi, '\n');
+function compressImage(file, maxDimension = 1920, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), reader = new FileReader();
+    reader.onload = (e) => { img.src = e.target.result; }; reader.onerror = reject;
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDimension || height > maxDimension) {
+        if (width >= height) { height = Math.round(height * maxDimension / width); width = maxDimension; }
+        else { width = Math.round(width * maxDimension / height); height = maxDimension; }
+      }
+      const cv = document.createElement('canvas'); cv.width = width; cv.height = height;
+      cv.getContext('2d').drawImage(img, 0, 0, width, height);
+      cv.toBlob((b) => (b ? resolve(b) : reject(new Error('Compressione fallita'))), 'image/jpeg', quality);
+    };
+    img.onerror = reject; reader.readAsDataURL(file);
+  });
+}
+async function uploadImageFile(file) {
+  const blob = await compressImage(file);
+  const path = 'uploads/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+function openElement(id) {
+  const el = id ? state.gen.els.find((x) => x.id === +id) : null;
+  const cat = el ? catOf(el.type) : 'text';
+  let text = '', media = '';
+  if (el) { if (el.type === 'text') text = el.content; else if (Array.isArray(el.content)) { text = el.content[0]; media = el.content[1]; } else media = el.content; }
+  openModal('<h3>' + (el ? 'Modifica elemento #' + el.id : 'Nuovo elemento') + '</h3>' +
+    '<label class="f">Categoria</label><select id="el-cat">' + Object.entries(CAT).map(([k, l]) => '<option value="' + k + '"' + (cat === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+    '<div data-g="text"><label class="f" id="el-textlb">Testo</label><textarea id="el-text">' + esc(storageToText(text)) + '</textarea><p class="hint">Vai a capo con Invio.</p></div>' +
+    '<div data-g="video"><label class="f">Link YouTube</label><input type="text" id="el-video" value="' + esc(cat === 'video' ? media : '') + '" placeholder="https://www.youtube.com/watch?v=…"></div>' +
+    '<div data-g="image"><label class="f">Immagine</label><input type="file" id="el-image" accept="image/*"><p class="hint">Viene ridimensionata e compressa prima del caricamento.</p>' + (cat === 'image' && media ? '<img src="' + esc(media) + '" alt="" style="max-width:120px;margin-top:8px">' : '') + '</div>' +
+    '<div data-g="playlist"><label class="f">Link o ID playlist Spotify</label><input type="text" id="el-playlist" value="' + esc(cat === 'playlist' ? media : '') + '"></div>' +
+    '<div data-g="spotify-song"><label class="f">Link o ID canzone Spotify</label><input type="text" id="el-song" value="' + esc(cat === 'spotify-song' ? media : '') + '"></div>' +
+    '<div data-g="streetview"><label class="f">Src embed di Street View</label><textarea id="el-sv" placeholder="https://www.google.com/maps/embed?pb=…">' + esc(cat === 'streetview' ? media : '') + '</textarea></div>' +
+    '<label class="f">Nome database (solo per te)</label><input type="text" id="el-name" value="' + esc(el ? el.content_name || '' : '') + '">' +
+    '<label class="f" style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" id="el-smo" style="width:auto"' + (el && el.smorfia_number ? ' checked' : '') + '> Elemento Smorfia</label>' +
+    '<div id="el-smogrp" class="' + (el && el.smorfia_number ? '' : 'hidden') + '"><label class="f">Numero Smorfia (1-90)</label><input type="number" id="el-smon" min="1" max="90" value="' + esc(el && el.smorfia_number || '') + '"></div>' +
+    '<div class="actions">' + (el ? '<button class="btn danger" data-a="del-element" data-id="' + el.id + '">Elimina</button>' : '') + '<button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="save-element" data-id="' + (el ? el.id : '') + '">Salva</button></div>');
+  const sheet = $('.sheet'); sheet._media = media;
+  const groups = { text: ['text'], video: ['text', 'video'], image: ['text', 'image'], playlist: ['text', 'playlist'], 'spotify-song': ['text', 'spotify-song'], streetview: ['text', 'streetview'] };
+  const sync = () => {
+    const c = $('#el-cat').value;
+    sheet.querySelectorAll('[data-g]').forEach((d) => d.classList.toggle('hidden', !groups[c].includes(d.dataset.g)));
+    $('#el-textlb').textContent = c === 'text' ? 'Testo' : 'Testo (opzionale)';
+  };
+  $('#el-cat').addEventListener('change', sync); sync();
+  $('#el-smo').addEventListener('change', (e) => $('#el-smogrp').classList.toggle('hidden', !e.target.checked));
+}
+async function saveElement(id) {
+  const g = (s) => $(s).value.trim(), cat = $('#el-cat').value, existing = id ? state.gen.els.find((x) => x.id === +id) : null;
+  const btn = $('[data-a=save-element]'); btn.disabled = true;
+  try {
+    const name = g('#el-name'); if (!name) throw new Error('Il "Nome database" è obbligatorio.');
+    let smo = null;
+    if ($('#el-smo').checked) { smo = parseInt($('#el-smon').value, 10); if (!smo || smo < 1 || smo > 90) throw new Error('Numero Smorfia non valido (1-90).'); }
+    const raw = $('#el-text').value, hasText = raw.trim().length > 0;
+    if (cat === 'text' && !hasText) throw new Error('Il testo è obbligatorio per la categoria Testo.');
+    const type = cat === 'text' ? 'text' : (hasText ? 'text-' + cat : cat), tv = textToStorage(raw.trim());
+    let media = null;
+    if (cat === 'video') media = toYoutubeEmbed($('#el-video').value);
+    else if (cat === 'playlist') media = extractSpotifyId($('#el-playlist').value);
+    else if (cat === 'spotify-song') media = extractSpotifyId($('#el-song').value);
+    else if (cat === 'streetview') media = g('#el-sv');
+    else if (cat === 'image') {
+      const f = $('#el-image').files[0];
+      if (f) { toast('Carico l\'immagine…'); media = await uploadImageFile(f); }
+      else if (existing && catOf(existing.type) === 'image') media = $('.sheet')._media;
+      else throw new Error('Scegli un file immagine.');
+    }
+    if (cat !== 'text' && !media) throw new Error('Manca il link o il file.');
+    const content = cat === 'text' ? tv : (hasText ? [tv, media] : media);
+    const payload = { type, content, content_name: name, smorfia_number: smo };
+    const q = id ? sb.from('elements').update(payload).eq('id', +id) : sb.from('elements').insert(Object.assign({ broken: false, checked_at: null }, payload));
+    const { data, error } = await q.select().single(); if (error) throw error;
+    if (id) state.gen.els[state.gen.els.findIndex((x) => x.id === +id)] = data; else state.gen.els.push(data);
+    state.gen.remaining = []; closeModal(); toast('Salvato'); renderElementList();
+  } catch (e) { toast(e.message || String(e), true); btn.disabled = false; }
+}
+async function deleteElement(id) {
+  if (!confirm('Eliminare definitivamente questo elemento dal generatore?')) return;
+  const { error } = await sb.from('elements').delete().eq('id', +id);
+  if (error) { toast('Eliminazione non riuscita: ' + error.message, true); return; }
+  state.gen.els = state.gen.els.filter((x) => x.id !== +id); state.gen.remaining = []; closeModal(); toast('Eliminato'); renderElementList();
+}
+
+/* ---------- Aspetto del sito ---------- */
+function openTheme() {
+  const t = state.theme || THEME_DEFAULT;
+  const fsel = (id, val, list) => '<select id="' + id + '">' + list.map((f) => '<option' + (f === val ? ' selected' : '') + '>' + f + '</option>').join('') + '</select>';
+  openModal('<h3>Aspetto del sito</h3><p class="hint">Vale per panariel.com. Dopo aver salvato, ricarica il sito per vederlo.</p>' +
+    '<label class="f">Font del titolo</label>' + fsel('th-header', t.headerFont, FONTS_GOOGLE) +
+    '<label class="f">Font dei testi generati</label>' + fsel('th-text', t.textFont, FONTS_GOOGLE) +
+    '<label class="f">Font di base</label>' + fsel('th-body', t.bodyFont, ['Courier New', ...FONTS_GOOGLE]) +
+    '<label class="f">Dimensione dei testi: <span id="th-sizev"></span> px</label><input type="range" id="th-size" min="24" max="90" value="' + t.textSize + '">' +
+    '<div class="two"><div><label class="f">Sfondo</label><input type="color" id="th-bg" value="' + t.bg + '"></div><div><label class="f">Testo</label><input type="color" id="th-fg" value="' + t.fg + '"></div></div>' +
+    '<label class="f">Anteprima</label><div class="themebox" id="th-prev"></div>' +
+    '<div class="actions"><button class="btn" data-a="theme-reset">Ripristina</button><button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="theme-save">Salva</button></div>');
+  updateThemePreview();
+}
+function themeValues() {
+  return { headerFont: $('#th-header').value, textFont: $('#th-text').value, bodyFont: $('#th-body').value, textSize: +$('#th-size').value, bg: $('#th-bg').value, fg: $('#th-fg').value };
+}
+function updateThemePreview() {
+  const v = themeValues(); [v.headerFont, v.textFont, v.bodyFont].forEach(loadGoogleFont);
+  $('#th-sizev').textContent = v.textSize;
+  $('#th-prev').style.cssText = 'background:' + v.bg + ';color:' + v.fg + ';font-family:\'' + v.bodyFont + '\',monospace';
+  $('#th-prev').innerHTML = '<div style="font-family:\'' + v.headerFont + '\',sans-serif;font-size:56px;line-height:1">Panariel</div>' +
+    '<p style="font-family:\'' + v.textFont + '\',cursive;font-size:' + Math.min(v.textSize, 56) + 'px;line-height:1.05;margin:10px 0">Un testo di prova</p><div style="font-size:12px">Testo di base del sito</div>';
+}
+async function saveTheme() {
+  const value = themeValues();
+  const { error } = await sb.from('site_settings').upsert({ key: 'theme', value, updated_at: new Date().toISOString() });
+  if (error) { toast('Non riuscito: ' + error.message + ' (hai eseguito panariel-site-settings.sql?)', true); return; }
+  state.theme = value; closeModal(); toast('Aspetto salvato. Ricarica panariel.com');
+}
+
+/* ---------- Altro ---------- */
+function renderMore() {
+  $('#view').innerHTML = '<h1 class="sec">Altro</h1>' +
+    '<p class="muted small">Accesso come ' + esc(state.user.email || '') + '</p>' +
+    (isAdmin() ? '<hr class="sep"><button class="btn block" data-a="theme-open">Aspetto del sito</button>' +
+      '<p class="hint">Font, dimensione del testo e colori del generatore su panariel.com.</p>' +
+      '<a class="btn block" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="../admin.html">Pannello admin completo</a>' +
+      '<p class="hint">Database con pivot, Smorfia, diagnostica dei link e log restano qui.</p>' : '') +
+    '<hr class="sep"><label class="f">Chiave TMDB (cerca film e serie)</label><input type="password" id="tmdbKey" placeholder="Incolla la tua chiave API v3" value="' + esc(lsGet('tmdbKey', '')) + '" autocomplete="off">' +
+    '<button class="btn block" style="margin-top:8px" data-a="save-tmdb">Salva chiave su questo dispositivo</button>' +
+    '<p class="hint">La chiave resta solo su questo dispositivo: non finisce nel codice né nel database. Si ottiene gratis su themoviedb.org (Impostazioni, API). Questo prodotto usa le API di TMDB ma non è approvato né certificato da TMDB.</p>' +
+    '<hr class="sep"><button class="btn block" data-a="export">Scarica una copia dei dati (JSON)</button>' +
+    '<button class="btn block danger" style="margin-top:8px" data-a="logout">Esci</button>';
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify({ log_entries: state.log.map(({ _s, ...r }) => r), collections: state.cols, collection_items: state.items }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'panariel-personale-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+}
+
+/* ---------- disegno generale ---------- */
+function render() {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === state.tab));
+  $('#fab').classList.toggle('hidden', !(state.tab === 'log' || (state.tab === 'lists' && !state.col) || (state.tab === 'gen' && state.gen.sub === 'items' && isAdmin())));
+  if (state.tab === 'log') renderLog();
+  else if (state.tab === 'lists') renderLists();
+  else if (state.tab === 'stats') renderStats();
+  else if (state.tab === 'gen') renderGen();
+  else renderMore();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- eventi ---------- */
+const actions = {
+  'login-google': async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/app/' } });
+    if (error) $('#lgMsg').textContent = error.message;
+  },
+  'toggle-email': () => $('#emailForm').classList.toggle('hidden'),
+  tab: (el) => { state.tab = el.dataset.t; state.col = null; render(); },
+  fab: () => { if (state.tab === 'log') openEntry(null); else if (state.tab === 'gen') openElement(null); else openNewCollection(); },
+  close: () => closeModal(),
+  kind: (el) => { state.f.kind = el.dataset.k; state.shown = 150; $('#ctl').innerHTML = renderLogControls(); renderLogResults(); },
+  more: () => { state.shown += 150; renderLogResults(); },
+  opts: () => openOpts(),
+  'tags-open': () => openTags(),
+  'tag-rm': (el) => { state.f.tags.splice(+el.dataset.i, 1); $('#ctl').innerHTML = renderLogControls(); renderLogResults(); },
+  tagmode: (el) => { state.f.tagMode = el.dataset.m; openTags(); renderLogResults(); $('#ctl').innerHTML = renderLogControls(); },
+  'tags-clear': () => { state.f.tags = []; closeModal(); $('#ctl').innerHTML = renderLogControls(); renderLogResults(); },
+  'edit-entry': (el) => openEntry(el.dataset.id),
+  'save-entry': (el) => saveEntry(el.dataset.id),
+  'del-entry': (el) => deleteEntry(el.dataset.id),
+  lookup: (el) => {
+    const inEntry = !!$('#ed-kind'); const kind = inEntry ? $('#ed-kind').value : 'film';
+    const title = inEntry ? $('#ed-title').value : $('#it-title').value;
+    runLookup(kind, title, el.dataset.mode);
+  },
+  'lk-pick': async (el) => {
+    const r = lkResults[+el.dataset.i]; if (!r) return;
+    const inEntry = !!$('#ed-kind');
+    let det = {};
+    if (r.source === 'tmdb') { try { det = await tmdbDetails(r); } catch (e) { /* ignora */ } }
+    if (inEntry) {
+      const sheet = $('.sheet');
+      $('#ed-title').value = r.title; if (r.year) $('#ed-year').value = r.year;
+      $('#ed-creator').value = r.source === 'tmdb' ? (det.creator || '') : (r.creator || '');
+      if (r.source === 'tmdb') {
+        $('#ed-kind').value = r.media === 'tv' ? 'series' : 'film'; $('#ed-kind').dispatchEvent(new Event('change'));
+        if (det.country) $('#ed-country').value = det.country; sheet._extra.tmdb_id = r.id;
+      } else $('#ed-kind').value = 'book', $('#ed-kind').dispatchEvent(new Event('change'));
+      if (r.poster) sheet._extra.poster_url = r.poster;
+    } else {
+      $('#it-title').value = r.title; if (r.poster) $('#it-img').value = r.poster;
+    }
+    $('#lkres').innerHTML = '<p class="muted small">Dati inseriti: controllali e salva.</p>';
+  },
+  gsub: (el) => { state.gen.sub = el.dataset.v; render(); },
+  'gen-next': () => { const im = $('#shimg'); if (im) { im.classList.remove('shaking'); void im.offsetWidth; im.classList.add('shaking'); } genNext().catch((e) => toast('Errore: ' + e.message, true)); },
+  gcat: (el) => { state.gen.cat = el.dataset.k; renderGen(); },
+  'edit-element': (el) => openElement(el.dataset.id),
+  'save-element': (el) => saveElement(el.dataset.id),
+  'del-element': (el) => deleteElement(el.dataset.id),
+  'theme-open': () => openTheme(),
+  'theme-save': () => saveTheme(),
+  'theme-reset': () => { const d = THEME_DEFAULT; $('#th-header').value = d.headerFont; $('#th-text').value = d.textFont; $('#th-body').value = d.bodyFont; $('#th-size').value = d.textSize; $('#th-bg').value = d.bg; $('#th-fg').value = d.fg; updateThemePreview(); },
+  ckind: (el) => { state.ckind = el.dataset.k; renderLists(); },
+  'open-col': (el) => { state.col = +el.dataset.id; state.itq = ''; state.ittag = ''; state.itstatus = 'all'; state.reorder = false; render(); },
+  back: () => { state.col = null; render(); },
+  lview: (el) => { state.listView = el.dataset.v; lsSet('listView', state.listView); renderCollection(); },
+  reorder: () => { state.reorder = !state.reorder; renderCollection(); },
+  mv: (el) => moveItem(el.dataset.id, +el.dataset.d),
+  'edit-item': (el) => openItem(el.dataset.id),
+  'save-item': (el) => saveItem(el.dataset.id),
+  'del-item': (el) => deleteItem(el.dataset.id),
+  'save-col': () => saveCollection(),
+  'col-menu': () => openColMenu(),
+  'col-rename': () => { const c = state.cols.find((x) => x.id === state.col); const n = prompt('Nuovo nome', c.name); if (n && n.trim()) updateCol({ name: n.trim() }); },
+  'col-kind': () => { const c = state.cols.find((x) => x.id === state.col); updateCol({ kind: c.kind === 'ranking' ? 'list' : 'ranking' }); },
+  'col-del': () => deleteCol(),
+  skind: (el) => { state.stat.kind = el.dataset.k; state.stat.year = 'all'; renderStats(); },
+  'save-tmdb': () => { lsSet('tmdbKey', $('#tmdbKey').value.trim()); toast('Chiave salvata'); },
+  export: () => exportData(),
+  logout: async () => { await sb.auth.signOut(); },
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  if (e.target.matches('[data-done]')) return;
+  const fn = actions[el.dataset.a]; if (fn) fn(el, e);
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.done) toggleDone(t.dataset.done, t.checked);
+  else if (t.id === 'itstatus') { state.itstatus = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
+  else if (t.id === 'ittag') { state.ittag = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
+  else if (t.id === 'syear') { state.stat.year = t.value; renderStats(); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'q') { state.f.q = t.value; state.shown = 150; renderLogResults(); }
+  else if (t.id === 'cq') { state.cq = t.value; const q = fold(t.value); const cols = state.cols.filter((c) => (state.ckind === 'all' || c.kind === state.ckind) && (!q || fold(c.name).includes(q))); $('#cres').innerHTML = cols.length ? cols.map(cardHtml).join('') : '<p class="muted">Nessuna lista.</p>'; }
+  else if (t.id === 'gq') { state.gen.q = t.value; renderElementList(); }
+  else if (t.id && t.id.startsWith('th-') && $('#th-prev')) updateThemePreview();
+  else if (t.id === 'itq') { state.itq = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'quick') { e.preventDefault(); const v = e.target.value; e.target.value = ''; quickAdd(v); }
+});
+$('#emailForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#lgMsg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lgEmail').value.trim(), password: $('#lgPass').value });
+  if (error) $('#lgMsg').textContent = 'Accesso non riuscito: ' + error.message;
+});
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+})();
+</script>
+</body>
+</html>

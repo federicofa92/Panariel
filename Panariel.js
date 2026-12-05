@@ -16,12 +16,57 @@
   });
 
   const data = { elements: [] };
+
+  // ============================================================
+  // Aspetto del sito (font, dimensione testo, colori).
+  // Si cambia dall'app personale (scheda Altro > Aspetto del sito):
+  // i valori stanno nella tabella panariel.site_settings, chiave "theme".
+  // Se la tabella manca o è vuota, il sito usa l'aspetto di sempre.
+  // ============================================================
+  const THEME_DEFAULT = { headerFont: 'Amatic SC', textFont: 'Amatic SC', bodyFont: 'Courier New', textSize: 60, bg: '#ffffff', fg: '#000000' };
+  const GOOGLE_FONTS = ['Amatic SC', 'Just Another Hand', 'Caveat', 'Permanent Marker', 'Special Elite', 'Courier Prime', 'IBM Plex Mono', 'Space Mono', 'Inter', 'Libre Baskerville', 'Playfair Display', 'Cormorant Garamond', 'DM Serif Display', 'Bebas Neue', 'Archivo Black', 'Lora'];
+  let theme = Object.assign({}, THEME_DEFAULT);
+
+  function safeFont(name, fallback) {
+    return (name === 'Courier New' || GOOGLE_FONTS.includes(name)) ? name : fallback;
+  }
+  function textFontCss() {
+    return "'" + theme.textFont + "', cursive";
+  }
+  function applyTheme(saved) {
+    const t = Object.assign({}, THEME_DEFAULT, saved || {});
+    t.headerFont = safeFont(t.headerFont, THEME_DEFAULT.headerFont);
+    t.textFont = safeFont(t.textFont, THEME_DEFAULT.textFont);
+    t.bodyFont = safeFont(t.bodyFont, THEME_DEFAULT.bodyFont);
+    t.textSize = Math.min(120, Math.max(24, parseInt(t.textSize, 10) || THEME_DEFAULT.textSize));
+    if (!/^#[0-9a-fA-F]{6}$/.test(t.bg)) t.bg = THEME_DEFAULT.bg;
+    if (!/^#[0-9a-fA-F]{6}$/.test(t.fg)) t.fg = THEME_DEFAULT.fg;
+    theme = t;
+
+    const families = [...new Set([t.headerFont, t.textFont, t.bodyFont])].filter((f) => GOOGLE_FONTS.includes(f));
+    if (families.length) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?' + families.map((f) => 'family=' + f.replace(/ /g, '+')).join('&') + '&display=swap';
+      document.head.appendChild(link);
+    }
+    const css = 'body{font-family:\'' + t.bodyFont + '\',monospace;background-color:' + t.bg + ';color:' + t.fg + '}' +
+      '.header{font-family:\'' + t.headerFont + '\',sans-serif}' +
+      '.header-container{background-color:' + t.bg + '}';
+    let st = document.getElementById('themeStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'themeStyle'; document.head.appendChild(st); }
+    st.textContent = css;
+  }
   let loadedElements = JSON.parse(localStorage.getItem('loadedElements') || '[]');
   let remainingElements = [];
 
   // Promessa condivisa: si avvia subito al caricamento dello script,
   // e va "attesa" ovunque serva leggere data.elements per la prima volta.
   const dataReady = (async () => {
+    try {
+      const { data: th } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle();
+      if (th && th.value) applyTheme(th.value);
+    } catch (e) { /* tabella assente: aspetto di default */ }
     const { data: rows, error } = await sb.from('elements').select('id, type, content');
     if (error) {
       console.error('Errore nel caricamento dei contenuti da Supabase:', error);
@@ -52,8 +97,8 @@
 
   if (randomElement.type === 'text') {
     const textContent = randomElement.content;
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     elementDiv.innerHTML = `<p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>`;
   } 
   
@@ -84,8 +129,8 @@
   
   else if (randomElement.type === 'text-video') {
     const textContent = randomElement.content[0];
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     const videoURL = randomElement.content[1];
     elementDiv.innerHTML = `
       <p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>
@@ -97,8 +142,8 @@
   
   else if (randomElement.type === 'text-image') {
     const textContent = randomElement.content[0];
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     const imageURL = randomElement.content[1];
     elementDiv.innerHTML = `
     <p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>
@@ -110,8 +155,8 @@
   
   else if (randomElement.type === 'text-playlist') {
     const textContent = randomElement.content[0];
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     const playlistID = randomElement.content[1];
   
     elementDiv.innerHTML = `
@@ -134,8 +179,8 @@
   
   else if (randomElement.type === 'text-spotify-song') {
     const textContent = randomElement.content[0];
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     const songID = randomElement.content[1];
     elementDiv.innerHTML = `
       <p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>
@@ -156,8 +201,8 @@
 
   else if (randomElement.type === 'text-streetview') {
     const textContent = randomElement.content[0];
-    const font = "'Amatic SC', cursive";
-    const fontSize = '60px';
+    const font = textFontCss();
+    const fontSize = theme.textSize + 'px';
     const streetviewURL = randomElement.content[1];
 
     elementDiv.innerHTML = `
