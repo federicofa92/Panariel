@@ -200,7 +200,7 @@ input[type=date] { min-width: 0; }
 #genout { margin-top: 14px; }
 #genout .gtext { margin: 14px 0; line-height: 1.05; overflow-wrap: anywhere; }
 #genout iframe { width: 100%; border: 0; aspect-ratio: 16 / 9; height: auto; border-radius: 14px; }
-#genout iframe.sp { aspect-ratio: auto; height: 400px; }
+#genout iframe.sp { aspect-ratio: auto; height: 430px; }
 @media (max-width: 520px) { #genout iframe.sp { height: 450px; } }
 #genout iframe.sp1 { aspect-ratio: auto; height: 152px; }
 #genout img { max-width: 100%; height: auto; border-radius: 14px; }
@@ -971,7 +971,7 @@ function renderMemo() {
   renderMemoList();
 }
 function memoRow(m, showKind) {
-  return '<div class="row cmp tdr" data-a="memo-edit" data-id="' + m.id + '">' + (m.poster_url ? '<img class="mth" src="' + esc(safeUrl(m.poster_url)) + '" alt="">' : '') +
+  return '<div class="row cmp tdr" data-a="memo-view" data-id="' + m.id + '">' + (m.poster_url ? '<img class="mth" src="' + esc(safeUrl(m.poster_url)) + '" alt="">' : '') +
     '<div style="flex:1;min-width:0"><div class="t">' + esc(m.title) + '</div><div class="s">' + esc([showKind ? KIND[m.kind] : '', m.creator, m.year].filter(Boolean).join(' · ')) + '</div>' + (m.extra && m.extra.verify ? '<div class="hit" style="margin-top:2px">' + I('flag', 12) + ' Da verificare: tocca per scegliere il risultato giusto</div>' : '') + '</div>' +
     '<button class="ib" data-a="memo-del" data-id="' + m.id + '" aria-label="Elimina" title="Elimina">' + I('trash', 20) + '</button>' +
     '<button class="ib" data-a="memo-done" data-id="' + m.id + '" aria-label="Fatto" title="Visto o letto: passa nel Raccoglitore">' + I('check', 22) + '</button></div>';
@@ -1009,11 +1009,38 @@ async function memoAdd(title) {
   }
   memoInsert(state.memoKind, title);
 }
-async function memoInsert(kind, title) {
-  const { data, error } = await sb.from('memo').insert({ kind, title }).select().single();
+async function memoPut(kind, title, patch) {
+  const row = Object.assign({ kind, title }, patch || {});
+  const { data, error } = await sb.from('memo').insert(row).select().single();
   if (error) { toast('Non salvato: ' + error.message, true); return; }
-  state.memo.unshift(data); renderMemoList(); toast('Aggiunto');
-  memoFill(data);
+  state.memo.unshift(data); if (state.logSub === 'memo') renderMemoList(); toast('Aggiunto');
+}
+async function memoFromCand(kind, c) {
+  if (c.source === 'tmdb') {
+    const det = await tmdbDetails(c).catch(() => ({}));
+    return memoPut(c.media === 'tv' ? 'series' : 'film', c.title, { creator: det.creator || null, year: c.year, poster_url: c.poster, extra: Object.assign({ tmdb_id: c.id }, det.country ? { country: det.country } : {}) });
+  }
+  return memoPut('book', c.title, { creator: c.creator || null, year: c.year, poster_url: c.poster });
+}
+async function memoInsert(kind, title) {
+  let cands = [], warn = '';
+  if (kind !== 'book' && !lsGet('tmdbKey', '')) warn = 'Aggiunto solo il titolo: manca la chiave TMDB';
+  else { toast('Cerco «' + title + '»…'); try { cands = kind === 'book' ? await olSearch(title) : await tmdbSearch(title); } catch (e) { warn = 'Aggiunto solo il titolo: ' + e.message; } }
+  if (!cands.length) { await memoPut(kind, title, {}); if (warn) toast(warn); return; }
+  const t = mFold(title), want = kind === 'series' ? 'tv' : 'movie';
+  const rel = kind === 'book' ? cands : cands.filter((x) => x.media === want);
+  const ex = (kind === 'book' ? cands.filter((x) => x.poster) : rel).filter((x) => mFold(x.title) === t);
+  if (ex.length === 1) { await memoFromCand(kind, ex[0]); return; }
+  state.memoPick = { kind, title, cands: (rel.length ? rel : cands).slice(0, 8) };
+  showMemoPick();
+}
+function showMemoPick() {
+  const p = state.memoPick; if (!p) return;
+  showDlg('<div class="dlgbox"><h4>Quale?</h4><p>' + esc(p.title) + '</p><div class="lk">' + p.cands.map((r, i) => '<button type="button" data-a="memo-pick" data-i="' + i + '">' +
+    (r.poster ? '<img src="' + esc(safeUrl(r.poster)) + '" alt="">' : '<img alt="">') + '<span><b>' + esc(r.title) + '</b><br><span class="muted small">' + esc([r.sub, r.year].filter(Boolean).join(' · ')) + '</span></span></button>').join('') + '</div>' +
+    '<button type="button" class="btn block" style="margin-top:10px" data-a="memo-pick" data-i="-1">Nessuno: solo il titolo</button><p class="muted small">Dati da ' + (p.cands[0].source === 'tmdb' ? 'TMDB' : 'Open Library') + '.</p></div>');
+  const ov = dlgOv, orig = ov.hide;
+  ov.hide = () => { orig(); const q = state.memoPick; if (q) { state.memoPick = null; const inp = $('#memo-in'); if (inp && !inp.value) inp.value = q.title; } };
 }
 async function memoFill(m) {
   try {
@@ -1037,11 +1064,27 @@ async function memoFill(m) {
     if (data) { Object.assign(m, data); if (state.logSub === 'memo') renderMemoList(); }
   } catch (e) { /* senza connessione o chiave: resta il solo titolo */ }
 }
+function viewMemo(id) {
+  const m = state.memo.find((x) => x.id === +id); if (!m) return;
+  const kv = (l, v) => (v ? '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>' : '');
+  const u = m.poster_url ? safeUrl(m.poster_url) : '';
+  let h = sheetHead('', '<button class="x" data-a="memo-edit" data-id="' + m.id + '" aria-label="Modifica">' + I('edit', 21) + '</button>');
+  if (u) h += '<img class="poster" src="' + esc(u) + '" alt="">';
+  h += '<div class="vt">' + esc(m.title) + '</div><div class="vs">' + esc([m.creator, m.year].filter(Boolean).join(' · ')) + '</div>' +
+    kv('Tipologia', esc(KIND[m.kind])) + kv('Paese del regista', esc((m.extra && m.extra.country) || ''));
+  if (m.extra && m.extra.verify) h += '<p class="hit" style="margin:12px 0 0">' + I('flag', 12) + ' Da verificare: i dati compilati potrebbero non essere quelli giusti.</p><button class="btn block" style="margin-top:8px" data-a="memo-edit" data-id="' + m.id + '">Scegli il risultato giusto</button>';
+  h += '<button class="btn primary block" style="margin-top:14px" data-a="memo-done" data-id="' + m.id + '">' + I('check', 18) + (m.kind === 'book' ? 'Letto: passa nel Raccoglitore' : 'Visto: passa nel Raccoglitore') + '</button>';
+  openModal(h, modalOpen());
+}
 function memoEdit(id) {
   const m = state.memo.find((x) => x.id === +id); if (!m) return;
-  openModal(sheetHead('Memo') + '<div class="ed"><label class="f">Titolo</label><div class="lkrow"><input type="text" id="mm-title" value="' + esc(m.title) + '" autocomplete="off"><button type="button" class="btn lkbtn" data-a="lookup" aria-label="Cerca informazioni online" title="Cerca informazioni online">' + I('search', 20) + '</button></div><div id="lkres"></div>' +
-    '<div class="two"><div><label class="f">' + (m.kind === 'book' ? 'Autore' : 'Regista / creatore') + '</label><input type="text" id="mm-creator" value="' + esc(m.creator || '') + '"></div><div><label class="f">Anno</label><input type="number" id="mm-year" value="' + esc(m.year || '') + '"></div></div></div>' +
-    '<div class="actions"><button class="btn danger" data-a="memo-del" data-id="' + m.id + '">Elimina</button><button class="btn primary" data-a="memo-save" data-id="' + m.id + '">Salva</button></div>');
+  const lab = (k) => (k === 'book' ? 'Autore' : 'Regista / creatore');
+  const sync = (k) => { const l = $('#mm-lbc'); if (l) l.textContent = lab(k); const c = $('#mm-ctr'); if (c) c.classList.toggle('hidden', k === 'book'); };
+  openModal(sheetHead('Modifica') + '<div class="ed"><label class="f">Tipologia</label>' + selHtml('mm-kind', [['film', 'Film'], ['series', 'Serie'], ['book', 'Libro']], m.kind, { cb: sync }) +
+    '<label class="f">Titolo</label><div class="lkrow"><input type="text" id="mm-title" value="' + esc(m.title) + '" autocomplete="off"><button type="button" class="btn lkbtn" data-a="lookup" aria-label="Cerca informazioni online" title="Cerca informazioni online">' + I('search', 20) + '</button></div><div id="lkres"></div>' +
+    '<div class="two"><div><label class="f" id="mm-lbc">' + lab(m.kind) + '</label><input type="text" id="mm-creator" value="' + esc(m.creator || '') + '"></div><div><label class="f">Anno</label><input type="number" id="mm-year" value="' + esc(m.year || '') + '"></div></div>' +
+    '<div id="mm-ctr" class="' + (m.kind === 'book' ? 'hidden' : '') + '"><label class="f">Paese del regista</label><input type="text" id="mm-country" value="' + esc((m.extra && m.extra.country) || '') + '"></div></div>' +
+    '<div class="actions"><button class="btn danger" data-a="memo-del" data-id="' + m.id + '">Elimina</button><button class="btn primary" data-a="memo-save" data-id="' + m.id + '">Salva</button></div>', modalOpen());
   $('.sheet')._extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {});
   $('.sheet')._memo = m;
   if (m.extra && m.extra.verify) runLookup(m.kind, m.title, m.kind === 'book' ? 'book' : 'film');
@@ -1051,9 +1094,11 @@ async function memoSave(id) {
   const title = $('#mm-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
   const ex = Object.assign({}, $('.sheet')._extra), poster = ex.poster_url || null; delete ex.poster_url; delete ex.verify;
   const y = parseInt($('#mm-year').value, 10);
-  const { data, error } = await sb.from('memo').update({ title, creator: $('#mm-creator').value.trim() || null, year: isNaN(y) ? null : y, poster_url: poster, extra: ex }).eq('id', m.id).select().single();
+  const kind = sv('mm-kind'), ctr = $('#mm-country').value.trim();
+  if (kind !== 'book' && ctr) ex.country = ctr; else delete ex.country;
+  const { data, error } = await sb.from('memo').update({ kind, title, creator: $('#mm-creator').value.trim() || null, year: isNaN(y) ? null : y, poster_url: poster, extra: ex }).eq('id', m.id).select().single();
   if (error) { toast('Non salvato: ' + error.message, true); return; }
-  Object.assign(m, data); closeModal(); renderMemoList(); toast('Salvato');
+  Object.assign(m, data); closeModalAll(); renderMemoList(); toast('Salvato');
 }
 async function memoDel(id) {
   if (!(await ask({ title: 'Togliere dal memo?', ok: 'Elimina', danger: true }))) return;
@@ -2069,7 +2114,7 @@ const actions = {
   bar: (el) => openBar(+el.dataset.c, +el.dataset.b, el.dataset.stack === '1'),
   statlist: (el) => { const ci = +el.dataset.c, ch = charts[ci]; if (!ch) return; openModal(sheetHead(ch.title) + '<p class="muted small" style="margin:0 0 8px">' + ch.rows.length + ' · tocca per vedere gli elementi</p>' + ch.rows.map((r, bi) => '<button class="po" data-a="bar" data-stack="1" data-c="' + ci + '" data-b="' + bi + '"><span>' + esc(r[0]) + '</span><b>' + r[1] + '</b></button>').join('')); },
   lookup: (el) => {
-    const inEntry = !!$('#ed-kind'), inMemo = !!$('#mm-title'); const kind = inEntry ? sv('ed-kind') : inMemo ? $('.sheet')._memo.kind : 'film';
+    const inEntry = !!$('#ed-kind'), inMemo = !!$('#mm-title'); const kind = inEntry ? sv('ed-kind') : inMemo ? sv('mm-kind') : 'film';
     const title = inEntry ? $('#ed-title').value : inMemo ? $('#mm-title').value : $('#it-title').value;
     runLookup(kind, title, inMemo ? (kind === 'book' ? 'book' : 'film') : el.dataset.mode);
   },
@@ -2089,7 +2134,9 @@ const actions = {
       const sheet = $('.sheet'); $('#mm-title').value = r.title; if (r.year) $('#mm-year').value = r.year;
       $('#mm-creator').value = r.source === 'tmdb' ? (det.creator || '') : (r.creator || '');
       if (r.poster) sheet._extra.poster_url = r.poster;
-      if (r.source === 'tmdb') { sheet._extra.tmdb_id = r.id; if (det.country) sheet._extra.country = det.country; }
+      if (r.source === 'tmdb') { sheet._extra.tmdb_id = r.id; if (det.country) $('#mm-country').value = det.country; }
+      const mk = r.source === 'tmdb' ? (r.media === 'tv' ? 'series' : 'film') : 'book';
+      SEL['mm-kind'].v = mk; $('#mm-kind').querySelector('.sl').textContent = KIND[mk]; SEL['mm-kind'].cb(mk);
     } else { $('#it-title').value = r.title; if (r.poster) $('#it-img').value = r.poster; }
     $('#lkres').innerHTML = '<p class="muted small">Dati inseriti: controllali e salva.</p>';
   },
@@ -2139,7 +2186,9 @@ const actions = {
   'memo-open': () => { state.logSub = 'memo'; render(); },
   'memo-close': () => { state.logSub = 'list'; render(); },
   'memo-kind': (el) => { state.memoKind = el.dataset.k; renderMemo(); },
-  'memo-done': (el) => memoDone(el.dataset.id),
+  'memo-done': (el) => { if (modalOpen()) closeModalAll(); memoDone(el.dataset.id); },
+  'memo-view': (el) => viewMemo(el.dataset.id),
+  'memo-pick': async (el) => { const p = state.memoPick; if (!p) return; const i = +el.dataset.i; state.memoPick = null; closeDlg(); if (i < 0) await memoPut(p.kind, p.title, {}); else await memoFromCand(p.kind, p.cands[i]); },
   'memo-edit': (el) => memoEdit(el.dataset.id),
   'memo-save': (el) => memoSave(el.dataset.id),
   'memo-del': (el) => memoDel(el.dataset.id),
