@@ -5,24 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panariel Personale</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f4f1ea">
+<meta name="theme-color" id="themeColor" content="#ffffff">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root {
-  color-scheme: light;
-  --bg: #f4f1ea; --surface: #ebe7de; --line: rgba(20,20,20,.17); --line-strong: #141414;
-  --text: #141414; --muted: #6f6a60; --accent: #141414; --accent-text: #f4f1ea; --bar: #c2410c;
-  --danger: #b3261e;
+  --bg: #ffffff; --text: #000000;
+  --surface: color-mix(in srgb, var(--text) 6%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 17%, transparent);
+  --line-strong: var(--text);
+  --muted: color-mix(in srgb, var(--text) 58%, var(--bg));
+  --accent: var(--text); --accent-text: var(--bg);
+  --bar: #c2410c; --danger: #b3261e;
   --mono: 'IBM Plex Mono', 'Courier New', Courier, monospace;
   --hand: 'Amatic SC', 'Courier New', cursive;
-}
-@media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark;
-    --bg: #131312; --surface: #1d1d1b; --line: rgba(236,232,223,.18); --line-strong: #ece8df;
-    --text: #ece8df; --muted: #9a958a; --accent: #ece8df; --accent-text: #131312; --bar: #ff8a5c; --danger: #ff7b6e; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--mono); }
@@ -43,7 +41,7 @@ h1.sec { font-family: var(--hand); font-weight: 700; font-size: clamp(38px, 11vw
 
 /* accesso */
 #login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; }
-#login img { width: 84px; height: auto; filter: grayscale(1); }
+#login img { width: 72px; height: auto; }
 #login h1 { margin: 0; font-family: var(--hand); font-size: 58px; line-height: 1; }
 .btn { border: 1px solid var(--line-strong); background: transparent; padding: 10px 16px; border-radius: 0; text-transform: uppercase; letter-spacing: .07em; font-size: 12px; font-weight: 500; }
 .btn:active { background: var(--surface); }
@@ -122,7 +120,7 @@ details.grp > summary::-webkit-details-marker { display: none; }
 /* generatore */
 .gen { text-align: center; }
 .gen .shake { background: none; border: 0; padding: 0; margin: 10px auto 4px; display: block; }
-.gen .shake img { width: 72px; filter: grayscale(1); }
+.gen .shake img { width: 64px; }
 .gen .shaking { animation: shake .7s; }
 @keyframes shake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-9px) rotate(-5deg) } 40%,80% { transform: translateX(9px) rotate(5deg) } }
 #genout { margin-top: 14px; }
@@ -169,7 +167,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 <body>
 
 <div id="login" class="hidden">
-  <img src="icon-192.png" alt="Panariel">
+  <img src="logo.png" alt="Panariel">
   <h1>Panariel</h1>
   <p class="muted" style="margin:0">Il tuo raccoglitore privato di film, libri e concerti.</p>
   <button class="btn primary" data-a="login-google" style="min-width:260px">Accedi con Google</button>
@@ -777,10 +775,19 @@ function loadGoogleFont(name) {
   const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
   l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + '&display=swap'; document.head.appendChild(l);
 }
+function applyAppTheme(t) {
+  const r = document.documentElement.style;
+  if (/^#[0-9a-fA-F]{6}$/.test(t.bg || '')) r.setProperty('--bg', t.bg);
+  if (/^#[0-9a-fA-F]{6}$/.test(t.fg || '')) r.setProperty('--text', t.fg);
+  if (/^#[0-9a-fA-F]{6}$/.test(t.bg || '')) { const n = parseInt(t.bg.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; r.colorScheme = lum < 0.5 ? 'dark' : 'light'; }
+  const m = $('#themeColor'); if (m && /^#[0-9a-fA-F]{6}$/.test(t.bg || '')) m.setAttribute('content', t.bg);
+}
+(function () { const c = lsGet('themeCache', null); if (c) applyAppTheme(c); })();
 async function loadTheme() {
   let saved = {};
   try { const { data } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle(); if (data && data.value) saved = data.value; } catch (e) { /* tabella assente */ }
   state.theme = Object.assign({}, THEME_DEFAULT, saved); loadGoogleFont(state.theme.textFont);
+  applyAppTheme(state.theme); lsSet('themeCache', { bg: state.theme.bg, fg: state.theme.fg });
 }
 async function loadElements() {
   if (state.gen.els) return;
@@ -831,7 +838,7 @@ function renderGen() {
     $('#view').innerHTML = h;
     loadElements().then(renderElementList).catch((e) => toast('Errore: ' + e.message, true));
   } else {
-    h += '<div class="gen"><button class="shake" data-a="gen-next" aria-label="Scuoti"><img id="shimg" src="../BWpanariello%20OK.png" onerror="this.onerror=null;this.src=\'icon-192.png\'" alt="Scuoti Panariel"></button>' +
+    h += '<div class="gen"><button class="shake" data-a="gen-next" aria-label="Scuoti"><img id="shimg" src="logo.png" alt="Scuoti Panariel"></button>' +
       '<p class="hint">tocca per scuotere</p><div id="genout"></div></div>';
     $('#view').innerHTML = h;
     genNext().catch((e) => toast('Errore: ' + e.message, true));
@@ -947,11 +954,12 @@ async function deleteElement(id) {
 function openTheme() {
   const t = state.theme || THEME_DEFAULT;
   const fsel = (id, val, list) => '<select id="' + id + '">' + list.map((f) => '<option' + (f === val ? ' selected' : '') + '>' + f + '</option>').join('') + '</select>';
-  openModal('<h3>Aspetto del sito</h3><p class="hint">Vale per panariel.com. Dopo aver salvato, ricarica il sito per vederlo.</p>' +
+  openModal('<h3>Aspetto del sito</h3><p class="hint">Sfondo e colore del testo valgono sia per il sito sia per questa app. Dopo aver salvato, ricarica panariel.com per vederlo.</p>' +
     '<label class="f">Font del titolo</label>' + fsel('th-header', t.headerFont, FONTS_GOOGLE) +
     '<label class="f">Font dei testi generati</label>' + fsel('th-text', t.textFont, FONTS_GOOGLE) +
     '<label class="f">Font di base</label>' + fsel('th-body', t.bodyFont, ['Courier New', ...FONTS_GOOGLE]) +
     '<label class="f">Dimensione dei testi: <span id="th-sizev"></span> px</label><input type="range" id="th-size" min="24" max="90" value="' + t.textSize + '">' +
+    '<label class="f">Combinazioni</label><div class="chips">' + [['Bianco', '#ffffff', '#000000'], ['Carta', '#f4f1ea', '#141414'], ['Notte', '#131312', '#ece8df']].map((p) => '<button type="button" class="chip" data-a="theme-preset" data-bg="' + p[1] + '" data-fg="' + p[2] + '">' + p[0] + '</button>').join('') + '</div>' +
     '<div class="two"><div><label class="f">Sfondo</label><input type="color" id="th-bg" value="' + t.bg + '"></div><div><label class="f">Testo</label><input type="color" id="th-fg" value="' + t.fg + '"></div></div>' +
     '<label class="f">Anteprima</label><div class="themebox" id="th-prev"></div>' +
     '<div class="actions"><button class="btn" data-a="theme-reset">Ripristina</button><button class="btn" data-a="close">Annulla</button><button class="btn primary" data-a="theme-save">Salva</button></div>');
@@ -971,7 +979,7 @@ async function saveTheme() {
   const value = themeValues();
   const { error } = await sb.from('site_settings').upsert({ key: 'theme', value, updated_at: new Date().toISOString() });
   if (error) { toast('Non riuscito: ' + error.message + ' (hai eseguito panariel-site-settings.sql?)', true); return; }
-  state.theme = value; closeModal(); toast('Aspetto salvato. Ricarica panariel.com');
+  state.theme = value; applyAppTheme(value); lsSet('themeCache', { bg: value.bg, fg: value.fg }); closeModal(); toast('Aspetto salvato. Ricarica panariel.com');
 }
 
 /* ---------- Altro ---------- */
@@ -1064,6 +1072,7 @@ const actions = {
   'del-element': (el) => deleteElement(el.dataset.id),
   'theme-open': () => openTheme(),
   'theme-save': () => saveTheme(),
+  'theme-preset': (el) => { $('#th-bg').value = el.dataset.bg; $('#th-fg').value = el.dataset.fg; updateThemePreview(); },
   'theme-reset': () => { const d = THEME_DEFAULT; $('#th-header').value = d.headerFont; $('#th-text').value = d.textFont; $('#th-body').value = d.bodyFont; $('#th-size').value = d.textSize; $('#th-bg').value = d.bg; $('#th-fg').value = d.fg; updateThemePreview(); },
   ckind: (el) => { state.ckind = el.dataset.k; renderLists(); },
   'open-col': (el) => { state.col = +el.dataset.id; state.itq = ''; state.ittag = ''; state.itstatus = 'all'; state.reorder = false; render(); },
