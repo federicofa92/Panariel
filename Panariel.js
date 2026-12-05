@@ -9,6 +9,8 @@
   // usa admin.html — questo file non va più toccato per quello.
   // ============================================================
   const SUPABASE_URL = 'https://sail.fabspacelab.com';
+  // Proprietario dei contenuti mostrati da questo sito (utente Supabase di Federico).
+  const OWNER_ID = '3ece683a-3152-4742-ae94-345ed24abfd7';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkyODI4NDEwLCJleHAiOjE5NTA1MDg0MTB9.aZ3sGxa2v3-r4vfr4ZJWSA7NaUuoXuTCmpOHYgbj8bY';
 
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -64,10 +66,10 @@
   // e va "attesa" ovunque serva leggere data.elements per la prima volta.
   const dataReady = (async () => {
     try {
-      const { data: th } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle();
+      const { data: th } = await sb.from('site_settings').select('value').eq('user_id', OWNER_ID).eq('key', 'theme').maybeSingle();
       if (th && th.value) applyTheme(th.value);
     } catch (e) { /* tabella assente: aspetto di default */ }
-    const { data: rows, error } = await sb.from('elements').select('id, type, content');
+    const { data: rows, error } = await sb.from('elements').select('id, type, content').eq('user_id', OWNER_ID);
     if (error) {
       console.error('Errore nel caricamento dei contenuti da Supabase:', error);
       return;

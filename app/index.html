@@ -298,6 +298,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
+
 /* ---------- utilità ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -348,7 +349,8 @@ const P = {
 const I = (n, s) => '<svg class="ic" viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
 const KIND_IC = { all: 'all', film: 'film', book: 'book', series: 'tv', concert: 'music', quote: 'quote', other: 'all' };
 const hue = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const pill = (t) => '<span class="pill" style="--h:' + hue(t) + '">' + esc(t) + '</span>';
+const colorOf = (t) => { const v = state.colors && state.colors[t]; return v != null ? v : hue(t); };
+const pill = (t) => '<span class="pill" style="--h:' + colorOf(t) + '">' + esc(t) + '</span>';
 const placePill = (p) => '<span class="pill pl" style="--h:' + hue('@' + p) + '">' + I('pin', 12) + esc(p) + '</span>';
 
 let toastTimer;
@@ -426,14 +428,13 @@ const state = {
   shown: 150,
   col: null, cq: '', ckind: 'all', itq: '', ittag: '', reorder: false, editItem: null, todoKind: 'film', adm: 'elements',
   lv: lsGet('listsView', 'rows'),
-  prefs: Object.assign({ posters: true }, lsGet('prefs', {})),
+  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
   stat: { kind: 'film', year: 'all' },
   gen: { sub: 'play', els: null, remaining: [], q: '', cat: 'all' },
   theme: null,
 };
-const ADMIN_ID = '3ece683a-3152-4742-ae94-345ed24abfd7';
 const BUCKET = 'panariel-media';
-const isAdmin = () => !!(state.user && state.user.id === ADMIN_ID);
+const isOwner = () => !!state.user;
 
 /* ---------- accesso e dati ---------- */
 async function boot() {
@@ -454,13 +455,15 @@ async function onSession(session) {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#view').innerHTML = '<p class="muted" style="padding-top:20px">Caricamento…</p>';
   try { await loadData(); } catch (e) { toast('Errore di caricamento: ' + e.message, true); }
+  await loadProfile();
   loadTheme();
   render();
 }
-async function fetchAll(table) {
+async function fetchAll(table, uid) {
   let all = [], from = 0;
   for (;;) {
-    const { data, error } = await sb.from(table).select('*').order('id').range(from, from + 999);
+    let q = sb.from(table).select('*'); if (uid) q = q.eq('user_id', uid);
+    const { data, error } = await q.order('id').range(from, from + 999);
     if (error) throw error;
     all = all.concat(data);
     if (data.length < 1000) break;
@@ -485,6 +488,20 @@ function allTags(list) {
 }
 const distinct = (f) => [...new Set(state.log.map(f).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'it'));
 
+/* ---------- profilo e colori delle label (salvati nel database) ---------- */
+async function loadProfile() {
+  state.colors = lsGet('colors', {});
+  try {
+    let { data } = await sb.from('profiles').select('*').eq('user_id', state.user.id).maybeSingle();
+    if (!data) { const r = await sb.from('profiles').insert({ user_id: state.user.id }).select().single(); data = r.data; }
+    if (data) { state.profile = data; const c = (data.prefs || {}).colors; if (c && Object.keys(c).length) state.colors = c; }
+  } catch (e) { /* tabella non ancora creata: si usano i colori locali */ }
+}
+async function saveColors() {
+  lsSet('colors', state.colors);
+  try { await sb.from('profiles').upsert({ user_id: state.user.id, prefs: Object.assign({}, (state.profile && state.profile.prefs) || {}, { colors: state.colors }) }, { onConflict: 'user_id' }); } catch (e) { /* ignora */ }
+}
+
 /* ---------- intestazione di pagina ---------- */
 function pageHead(title, left, extra) {
   return '<div class="ph">' + (left || '') + '<h1 class="sec">' + esc(title) + '</h1><div class="phr">' + (extra || '') +
@@ -500,11 +517,11 @@ function tagEditorHtml(id, ph) {
 function tagEditorInit(id, tags, all) {
   const root = $('#' + id); root._tags = [...tags];
   const inp = root.querySelector('[data-taginput]');
-  const drawChips = () => { root.querySelector('[data-chips]').innerHTML = root._tags.map((t, i) => '<button type="button" class="pill" style="--h:' + hue(t) + '" data-rm="' + i + '" data-keepfocus>' + esc(t) + ' ' + I('x', 12) + '</button>').join(''); };
+  const drawChips = () => { root.querySelector('[data-chips]').innerHTML = root._tags.map((t, i) => '<button type="button" class="pill" style="--h:' + colorOf(t) + '" data-rm="' + i + '" data-keepfocus>' + esc(t) + ' ' + I('x', 12) + '</button>').join(''); };
   const drawSugg = () => {
     const q = fold(inp.value.split(',').pop().trim());
     const list = all.filter((t) => !root._tags.includes(t) && (!q || fold(t).includes(q))).slice(0, 40);
-    root.querySelector('[data-sugg]').innerHTML = list.map((t) => '<button type="button" class="pill" style="--h:' + hue(t) + '" data-add="' + esc(t) + '" data-keepfocus>' + esc(t) + '</button>').join('');
+    root.querySelector('[data-sugg]').innerHTML = list.map((t) => '<button type="button" class="pill" style="--h:' + colorOf(t) + '" data-add="' + esc(t) + '" data-keepfocus>' + esc(t) + '</button>').join('');
   };
   const flush = () => {
     inp.value.split(',').map((s) => s.trim()).filter(Boolean).forEach((t) => {
@@ -638,7 +655,7 @@ function renderLogControls() {
     '<button class="ib" data-a="opts" aria-label="Opzioni">' + I('sliders', 22) + '</button></div>' +
     '<div class="kbar">' + KIND_CHIPS.map(([k, l]) => '<button class="kbtn' + (f.kind === k ? ' on' : '') + '" data-a="kind" data-k="' + k + '" aria-label="' + l + '" title="' + l + '">' + I(KIND_IC[k], 20) + '</button>').join('') + '</div>' +
     '<div class="chips"><button class="chip' + (f.tags.length ? ' on' : '') + '" data-a="tags-open">' + I('tag', 15) + 'Label' + (f.tags.length ? ' · ' + f.tags.length : '') + '</button>' +
-    f.tags.map((t, i) => '<button class="pill" style="--h:' + hue(t) + '" data-a="tag-rm" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') +
+    f.tags.map((t, i) => '<button class="pill" style="--h:' + colorOf(t) + '" data-a="tag-rm" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') +
     (f.tags.length > 1 ? '<span class="muted small">' + (f.tagMode === 'all' ? 'tutte' : 'almeno una') + '</span>' : '') + '</div>';
 }
 function renderLogResults() {
@@ -662,12 +679,156 @@ function renderLogResults() {
   if (!r.length) html += '<p class="muted">Nessun elemento con questi filtri.</p>';
   const res = $('#res'); if (res) res.innerHTML = html;
 }
-function refreshLog() { if (state.logSub === 'todo') { renderTodoList(); return; } state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
+function refreshLog() { if (state.logSub === 'todo') { renderTodoList(); return; } if (state.logSub === 'manage') return; state.shown = 150; const c = $('#ctl'); if (c) c.innerHTML = renderLogControls(); renderLogResults(); }
 function renderLog() {
   if (state.logSub === 'stats') return renderStats();
   if (state.logSub === 'todo') return renderTodo();
+  if (state.logSub === 'manage') return renderManage();
   $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
   renderLogResults();
+}
+
+/* ---------- Gestione di label e luoghi ---------- */
+const mFold = (s) => fold(s).replace(/[^a-z0-9]+/g, '');
+function mItems(kind) {
+  const m = new Map();
+  state.log.forEach((e) => { if (kind === 'tags') e.tags.forEach((t) => m.set(t, (m.get(t) || 0) + 1)); else if (e.place) m.set(e.place, (m.get(e.place) || 0) + 1); });
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'));
+}
+function lev1(a, b) {
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+}
+function dupGroups(items) {
+  const n = items.map(([name, count]) => ({ name, count, k: mFold(name) })), used = new Set(), groups = [];
+  n.forEach((a, i) => {
+    if (used.has(i)) return; const g = [a];
+    n.forEach((b, j) => { if (j > i && !used.has(j) && (a.k === b.k || (a.k.length >= 5 && b.k.length >= 5 && lev1(a.k, b.k)))) { g.push(b); used.add(j); } });
+    if (g.length > 1) { used.add(i); groups.push(g); }
+  });
+  return groups;
+}
+let mGroups = [];
+function renderManage() {
+  const m = state.manage, items = mItems(m.tab), q = fold(m.q);
+  mGroups = dupGroups(items);
+  $('#view').innerHTML = pageHead('Label e luoghi', '<button class="ib" data-a="manage-close" aria-label="Indietro">' + I('back', 24) + '</button>') +
+    '<div class="seg" style="margin:6px 0 4px">' + [['tags', 'tag', 'Label'], ['places', 'pin', 'Luoghi']].map(([k, i, l]) => '<button data-a="m-tab" data-k="' + k + '" class="' + (m.tab === k ? 'on' : '') + '">' + I(i, 15) + l + '</button>').join('') + '</div>' +
+    '<p class="hint">Modificare qui cambia le voci del Raccoglitore che le usano. Le label delle liste sono separate.</p>' +
+    (state.lastBulk ? '<button class="btn block" style="margin-top:8px" data-a="m-undo">' + I('back', 16) + 'Annulla l\'ultima modifica (' + state.lastBulk.items.length + ' voci)</button>' : '') +
+    (mGroups.length ? '<label class="f">Da valutare: nomi molto simili (' + mGroups.length + ')</label>' + mGroups.slice(0, 30).map((g, i) => '<button class="lrow" style="padding:10px 0" data-a="m-merge" data-i="' + i + '"><span style="flex:1;font-size:13px">' + g.map((x) => esc(x.name) + ' <span class="muted">' + x.count + '</span>').join(' · ') + '</span>' + I('chev', 16) + '</button>').join('') : '') +
+    '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="mq" placeholder="Cerca…" value="' + esc(m.q) + '" autocomplete="off"></div></div><div id="mres"></div>';
+  drawManageList();
+}
+function drawManageList() {
+  const m = state.manage, q = fold(m.q), items = mItems(m.tab).filter(([n]) => !q || fold(n).includes(q));
+  const el = $('#mres'); if (!el) return;
+  el.innerHTML = '<div class="count">' + items.length + (m.tab === 'tags' ? ' label' : ' luoghi') + '</div>' + items.map(([n, c]) =>
+    '<button class="lrow" style="padding:10px 0" data-a="m-open" data-n="' + esc(n) + '">' + (m.tab === 'tags' ? pill(n) : I('pin', 16) + '<span style="flex:1;text-align:left">' + esc(n) + '</span>') + (m.tab === 'tags' ? '<span style="flex:1"></span>' : '') + '<span class="muted small">' + c + '</span>' + I('chev', 16) + '</button>').join('');
+}
+function mAffected(kind, name) { return state.log.filter((e) => (kind === 'tags' ? e.tags.includes(name) : e.place === name)); }
+function mAnalyze(kind, froms, target) {
+  const all = mItems(kind).map((x) => x[0]), t = target.trim();
+  if (!t) return { err: 'Il nome non può essere vuoto.' };
+  const exact = all.find((x) => !froms.includes(x) && fold(x) === fold(t)) || all.find((x) => !froms.includes(x) && mFold(x) === mFold(t));
+  const finalName = exact || t;
+  const set = new Set(froms);
+  const aff = state.log.filter((e) => (kind === 'tags' ? e.tags.some((x) => set.has(x)) : set.has(e.place)));
+  const both = kind === 'tags' ? aff.filter((e) => e.tags.includes(finalName) && !set.has(finalName)).length : 0;
+  const similar = !exact ? all.find((x) => !froms.includes(x) && mFold(x).length >= 5 && mFold(t).length >= 5 && lev1(mFold(x), mFold(t))) : null;
+  const same = froms.length === 1 && froms[0] === finalName;
+  return { finalName, exact, aff, both, similar, same, merge: !!exact };
+}
+function mImpactHtml(kind, a) {
+  if (a.err) return '<span style="color:var(--danger)">' + a.err + '</span>';
+  if (a.same) return '<span class="muted">Nessuna modifica.</span>';
+  let h = a.merge ? '<b>Unione</b> con «' + esc(a.finalName) + '» già esistente: ' + a.aff.length + ' voci passano a «' + esc(a.finalName) + '».' : '<b>Rinomina</b> in «' + esc(a.finalName) + '» in ' + a.aff.length + ' voci.';
+  if (a.both) h += '<br>In ' + a.both + ' voci erano già presenti entrambe: resterà una sola label.';
+  if (a.similar) h += '<br><span class="muted">Attenzione: è molto simile a «' + esc(a.similar) + '», che resterebbe separata.</span>';
+  return h;
+}
+let mCtx = null;
+function openManage(name) {
+  const kind = state.manage.tab, n = mAffected(kind, name).length;
+  mCtx = { kind, froms: [name] };
+  const sw = kind === 'tags' ? '<label class="f">Colore</label><div class="chips" id="m-sw">' + [null, 0, 25, 45, 80, 140, 175, 200, 225, 260, 290, 320, 345].map((h) => '<button type="button" class="pill" data-a="m-color" data-h="' + (h == null ? '' : h) + '" style="--h:' + (h == null ? hue(name) : h) + ';' + (h == null ? 'outline:1px dashed var(--muted)' : '') + '">' + (h == null ? 'Auto' : '●') + '</button>').join('') + '</div>' : '';
+  openModal(sheetHead(kind === 'tags' ? 'Label' : 'Luogo') + '<p class="muted small" style="margin:0 0 6px">Usata in ' + n + ' voci</p><label class="f">Nome</label><input type="text" id="m-name" value="' + esc(name) + '" autocomplete="off">' +
+    '<div class="selbox" id="m-impact" style="font-size:12.5px"></div>' + sw +
+    '<div class="actions"><button class="btn danger" data-a="m-del" data-n="' + esc(name) + '">Elimina</button><button class="btn primary" data-a="m-save" data-n="' + esc(name) + '">Salva</button></div>');
+  $('#m-name').addEventListener('input', updImpact); updImpact();
+}
+function updImpact() { const b = $('#m-impact'); if (b && mCtx) b.innerHTML = mImpactHtml(mCtx.kind, mAnalyze(mCtx.kind, mCtx.froms, $('#m-name').value)); }
+function openMerge(i) {
+  const g = mGroups[i]; if (!g) return; const kind = state.manage.tab;
+  mCtx = { kind, froms: g.map((x) => x.name), group: g };
+  openModal(sheetHead('Unisci') + '<p class="muted small" style="margin:0 0 6px">Questi nomi sembrano lo stesso: ' + g.map((x) => esc(x.name) + ' (' + x.count + ')').join(', ') + '. Scegli il nome finale, oppure salta se sono davvero diversi.</p>' +
+    '<div class="chips">' + g.map((x) => '<button type="button" class="chip" data-a="m-pickname" data-n="' + esc(x.name) + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+    '<label class="f">Nome finale</label><input type="text" id="m-name" value="' + esc(g[0].name) + '" autocomplete="off"><div class="selbox" id="m-impact" style="font-size:12.5px"></div>' +
+    '<div class="actions"><button class="btn" data-a="close">Sono diversi</button><button class="btn primary" data-a="m-save-merge">Unisci</button></div>');
+  $('#m-name').addEventListener('input', updMerge); updMerge();
+}
+function mergeAnalyze() {
+  const kind = mCtx.kind, t = $('#m-name').value.trim(), froms = mCtx.froms.filter((x) => x !== t);
+  const aff = state.log.filter((e) => (kind === 'tags' ? e.tags.some((x) => froms.includes(x)) : froms.includes(e.place)));
+  const both = kind === 'tags' ? aff.filter((e) => e.tags.includes(t)).length : 0;
+  return { t, froms, aff, both };
+}
+function updMerge() {
+  const a = mergeAnalyze(); const b = $('#m-impact'); if (!b) return;
+  b.innerHTML = !a.t ? '<span style="color:var(--danger)">Il nome non può essere vuoto.</span>' : (a.froms.length ? a.froms.length + ' nomi diventano «' + esc(a.t) + '» in ' + a.aff.length + ' voci.' + (a.both ? '<br>In ' + a.both + ' voci erano già presenti entrambe: ne resterà una sola.' : '') : 'Nessuna modifica.');
+}
+function mChanges(kind, froms, to) {
+  const set = new Set(froms), out = [];
+  state.log.forEach((e) => {
+    if (kind === 'tags') {
+      if (!e.tags.some((x) => set.has(x))) return;
+      const nt = []; e.tags.forEach((x) => { const v = set.has(x) ? to : x; if (v != null && !nt.includes(v)) nt.push(v); });
+      if (JSON.stringify(nt) !== JSON.stringify(e.tags)) out.push({ e, old: e.tags, nw: nt });
+    } else if (set.has(e.place)) out.push({ e, old: e.place, nw: to });
+  });
+  return out;
+}
+async function mRun(kind, changes, text) {
+  if (!changes.length) { toast('Nessuna voce da modificare'); return false; }
+  const orphan = kind === 'tags' ? changes.filter((c) => !c.nw.length).length : 0;
+  const ok = await ask({ title: 'Confermi?', text: text + ' Interessa ' + changes.length + ' voci' + (orphan ? ' (' + orphan + ' resteranno senza label e finiranno in "Da completare")' : '') + '. Potrai annullare subito dopo.', ok: 'Conferma' });
+  if (!ok) return false;
+  const done = []; let fail = 0;
+  for (let i = 0; i < changes.length; i += 15) {
+    toast('Aggiorno ' + Math.min(i + 15, changes.length) + ' di ' + changes.length + '…');
+    const batch = changes.slice(i, i + 15);
+    const res = await Promise.all(batch.map((c) => sb.from('log_entries').update(kind === 'tags' ? { tags: c.nw } : { place: c.nw }).eq('id', c.e.id)));
+    res.forEach((r, k) => { const c = batch[k]; if (r.error) fail++; else { if (kind === 'tags') c.e.tags = c.nw; else c.e.place = c.nw; prep(c.e); done.push({ id: c.e.id, old: c.old }); } });
+  }
+  state.lastBulk = done.length ? { kind, items: done } : null;
+  toast(fail ? done.length + ' aggiornate, ' + fail + ' non riuscite' : 'Fatto: ' + done.length + ' voci aggiornate', !!fail);
+  return true;
+}
+async function mUndo() {
+  const b = state.lastBulk; if (!b) return;
+  const res = await Promise.all(b.items.map((x) => sb.from('log_entries').update(b.kind === 'tags' ? { tags: x.old } : { place: x.old }).eq('id', x.id)));
+  b.items.forEach((x) => { const e = state.log.find((y) => y.id === x.id); if (e) { if (b.kind === 'tags') e.tags = x.old; else e.place = x.old; prep(e); } });
+  state.lastBulk = null; toast(res.some((r) => r.error) ? 'Alcune non annullate' : 'Modifica annullata', res.some((r) => r.error)); renderManage();
+}
+function moveColor(from, to) {
+  if (state.colors[from] != null) { if (state.colors[to] == null && to != null) state.colors[to] = state.colors[from]; delete state.colors[from]; saveColors(); }
+}
+async function mSave(name) {
+  const a = mAnalyze(mCtx.kind, mCtx.froms, $('#m-name').value);
+  if (a.err || a.same) { if (a.err) toast(a.err, true); else closeModal(); return; }
+  const ch = mChanges(mCtx.kind, mCtx.froms, a.finalName);
+  if (await mRun(mCtx.kind, ch, (a.merge ? 'Unisci «' + name + '» a «' + a.finalName + '».' : 'Rinomina «' + name + '» in «' + a.finalName + '».'))) { if (mCtx.kind === 'tags') moveColor(name, a.finalName); closeModalAll(); renderManage(); }
+}
+async function mDelete(name) {
+  const kind = mCtx.kind, ch = mChanges(kind, [name], null);
+  if (await mRun(kind, ch, 'Elimina ' + (kind === 'tags' ? 'la label' : 'il luogo') + ' «' + name + '» dalle voci.')) { if (kind === 'tags') { delete state.colors[name]; saveColors(); } closeModalAll(); renderManage(); }
+}
+async function mSaveMerge() {
+  const a = mergeAnalyze(); if (!a.t || !a.froms.length) { closeModal(); return; }
+  const ch = mChanges(mCtx.kind, a.froms, a.t);
+  if (await mRun(mCtx.kind, ch, 'Unisci ' + a.froms.map((x) => '«' + x + '»').join(', ') + ' in «' + a.t + '».')) { if (mCtx.kind === 'tags') a.froms.forEach((f) => moveColor(f, a.t)); closeModalAll(); renderManage(); }
 }
 
 /* ---------- Da completare (voci senza label) ---------- */
@@ -713,10 +874,10 @@ function openTags() {
 function drawTags() {
   const f = state.f, q = fold($('#tq').value);
   $('#tsel').innerHTML = f.tags.length ? '<div class="selbox"><div class="chips">' +
-    f.tags.map((t, i) => '<button class="pill" style="--h:' + hue(t) + '" data-a="tag-rm2" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') + '</div>' +
+    f.tags.map((t, i) => '<button class="pill" style="--h:' + colorOf(t) + '" data-a="tag-rm2" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') + '</div>' +
     (f.tags.length > 1 ? '<div class="seg">' + [['all', 'Tutte'], ['any', 'Almeno una']].map(([v, l]) => '<button data-a="tagmode" data-m="' + v + '" class="' + (f.tagMode === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' : '') + '</div>' : '';
   const rows = allTags().filter(([t]) => !f.tags.includes(t) && (!q || fold(t).includes(q)));
-  $('#tlist').innerHTML = rows.map(([t, n]) => '<button class="trow" data-a="tag-add" data-t="' + esc(t) + '"><span class="dot" style="--h:' + hue(t) + '"></span>' + esc(t) + '<span class="n">' + n + '</span></button>').join('') || '<p class="muted small">Nessuna label.</p>';
+  $('#tlist').innerHTML = rows.map(([t, n]) => '<button class="trow" data-a="tag-add" data-t="' + esc(t) + '"><span class="dot" style="--h:' + colorOf(t) + '"></span>' + esc(t) + '<span class="n">' + n + '</span></button>').join('') || '<p class="muted small">Nessuna label.</p>';
   refreshLog();
 }
 
@@ -944,6 +1105,7 @@ async function deleteCol() {
   state.col = null; closeModalAll(); renderLists();
 }
 
+
 /* ---------- Statistiche (sottosezione del Raccoglitore) ---------- */
 let charts = [];
 const PALETTE = ['#c2410c', '#0f766e', '#6d28d9', '#b45309', '#1d4ed8', '#be123c', '#4d7c0f'];
@@ -1045,11 +1207,11 @@ function applyAppTheme(t) {
 (function () { applyAppTheme(lsGet('themeCache', null) || { bg: '#ffffff', fg: '#000000' }); })();
 async function loadTheme() {
   let saved = {};
-  try { const { data } = await sb.from('site_settings').select('value').eq('key', 'theme').maybeSingle(); if (data && data.value) saved = data.value; } catch (e) { /* tabella assente */ }
+  try { const { data } = await sb.from('site_settings').select('value').eq('user_id', state.user.id).eq('key', 'theme').maybeSingle(); if (data && data.value) saved = data.value; } catch (e) { /* tabella assente */ }
   state.theme = Object.assign({}, THEME_DEFAULT, saved); loadGoogleFont(state.theme.textFont);
   applyAppTheme(state.theme); lsSet('themeCache', { bg: state.theme.bg, fg: state.theme.fg });
 }
-async function loadElements() { if (!state.gen.els) state.gen.els = await fetchAll('elements'); }
+async function loadElements() { if (!state.gen.els) state.gen.els = await fetchAll('elements', state.user.id); }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const richText = (t) => esc(t).replace(/&lt;br\s*\/?&gt;/gi, '<br>');
 function elementHtml(el) {
@@ -1069,7 +1231,7 @@ function elementHtml(el) {
 }
 async function genNext() {
   const g = state.gen; await loadElements();
-  if (!g.els.length) { $('#genout').innerHTML = '<p class="muted">Nessun elemento.</p>'; return; }
+  if (!g.els.length) { $('#genout').innerHTML = '<p class="muted">Il tuo Panariel è ancora vuoto: aggiungi il primo elemento con il +.</p>'; return; }
   let seen = lsGet('appSeen', []);
   if (!g.remaining.length) {
     let rem = g.els.filter((e) => !seen.includes(e.id));
@@ -1085,7 +1247,7 @@ function elName(e) {
   return String(t || '').replace(/<br\s*\/?>/gi, ' ').slice(0, 60) || '(senza nome)';
 }
 function renderGen() {
-  const g = state.gen, admin = isAdmin();
+  const g = state.gen, admin = isOwner();
   if (!admin) g.sub = 'play';
   if (g.sub === 'items') { renderAdmin(); return; }
   $('#view').innerHTML = pageHead('Panariel', '', admin ? '<button class="ib" data-a="gitems" aria-label="Elementi">' + I('db', 22) + '</button>' : '') +
@@ -1132,7 +1294,7 @@ function compressImage(file, maxDimension = 1920, quality = 0.82) {
 }
 async function uploadImageFile(file) {
   const blob = await compressImage(file);
-  const path = 'uploads/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+  const path = state.user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
   const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
   if (error) throw error;
   return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -1296,12 +1458,13 @@ function logCount() {
 /* ---------- Pannello utente (cassetto laterale) ---------- */
 let drawerOv = null;
 function drawerHtml() {
-  const em = (state.user && state.user.email) || '', adm = isAdmin();
+  const em = (state.user && state.user.email) || '', adm = isOwner();
   const row = (a, ic, t, sub, ch) => '<button class="dr" data-a="' + a + '">' + I(ic, 22) + '<span class="tx">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (ch === false ? '' : '<span class="ch">' + I('chev', 18) + '</span>') + '</button>';
   return '<div class="dh"><div class="av">' + esc((em[0] || 'P').toUpperCase()) + '</div><div class="who">' + esc(em.split('@')[0]) + '<div class="muted small" style="font-weight:400">' + esc(em) + '</div></div>' +
     '<button class="x" data-a="close-drawer" aria-label="Chiudi">' + I('x', 22) + '</button></div>' +
     '<div class="dgroup">Raccoglitore</div>' + row('dr-todo', 'inbox', 'Da completare', todoList().length + ' voci senza label') +
-    (adm ? '<div class="dgroup">Sito</div>' + row('dr-theme', 'palette', 'Aspetto del sito', 'Font, colori e dimensioni') + row('dr-admin', 'db', 'Pannello admin', 'Elementi, Smorfia, diagnostica, log') : '') +
+    row('dr-manage', 'tag', 'Label e luoghi', 'Rinomina, unisci, elimina, colori') +
+    '<div class="dgroup">Il mio Panariel</div>' + row('dr-theme', 'palette', 'Aspetto', 'Font, colori e dimensioni') + row('dr-admin', 'db', 'Gestione elementi', 'Elementi, Smorfia, diagnostica, log') +
     '<div class="dgroup">App</div>' + row('dr-prefs', 'sliders', 'Preferenze', 'Locandine nelle schede') + row('dr-tmdb', 'key', 'Chiave TMDB', 'Per cercare film e serie') + row('dr-export', 'dl', 'Copia dei dati', 'Scarica un file JSON', false) +
     '<div class="dgroup">Account</div>' + row('dr-logout', 'out', 'Esci', '', false);
 }
@@ -1333,7 +1496,7 @@ function exportData() {
 /* ---------- Aspetto del sito ---------- */
 function openTheme() {
   const t = state.theme || THEME_DEFAULT;
-  openModal(sheetHead('Aspetto del sito') + '<p class="hint">Sfondo e colore del testo valgono sia per il sito sia per questa app. Dopo aver salvato, ricarica panariel.com per vederlo.</p>' +
+  openModal(sheetHead('Aspetto del sito') + '<p class="hint">Sfondo e colore del testo valgono per il tuo Panariel e per questa app. Se è il tuo sito pubblico, ricarica la pagina per vederlo.</p>' +
     '<label class="f">Font del titolo</label>' + selHtml('th-header', FONTS_GOOGLE.map((f) => [f, f]), t.headerFont, { font: true, cb: updateThemePreview }) +
     '<label class="f">Font dei testi generati</label>' + selHtml('th-text', FONTS_GOOGLE.map((f) => [f, f]), t.textFont, { font: true, cb: updateThemePreview }) +
     '<label class="f">Font di base</label>' + selHtml('th-body', [['Courier New', 'Courier New']].concat(FONTS_GOOGLE.map((f) => [f, f])), t.bodyFont, { font: true, cb: updateThemePreview }) +
@@ -1356,15 +1519,15 @@ function updateThemePreview() {
 }
 async function saveTheme() {
   const value = themeValues();
-  const { error } = await sb.from('site_settings').upsert({ key: 'theme', value, updated_at: new Date().toISOString() });
+  const { error } = await sb.from('site_settings').upsert({ user_id: state.user.id, key: 'theme', value, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
-  state.theme = value; applyAppTheme(value); lsSet('themeCache', { bg: value.bg, fg: value.fg }); closeModal(); toast('Aspetto salvato. Ricarica panariel.com');
+  state.theme = value; applyAppTheme(value); lsSet('themeCache', { bg: value.bg, fg: value.fg }); closeModal(); toast('Aspetto salvato');
 }
 
 /* ---------- disegno generale ---------- */
 function render() {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === state.tab));
-  $('#fab').classList.toggle('hidden', !((state.tab === 'log' && state.logSub === 'list') || state.tab === 'lists' || (state.tab === 'gen' && isAdmin())));
+  $('#fab').classList.toggle('hidden', !((state.tab === 'log' && state.logSub === 'list') || state.tab === 'lists' || (state.tab === 'gen' && isOwner())));
   if (state.tab === 'log') renderLog();
   else if (state.tab === 'lists') renderLists();
   else renderGen();
@@ -1462,6 +1625,17 @@ const actions = {
   },
   'dr-theme': () => openTheme(),
   'dr-admin': () => { closeDrawer(); state.tab = 'gen'; state.gen.sub = 'items'; render(); },
+  'dr-manage': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'manage'; render(); },
+  'manage-close': () => { state.logSub = 'list'; render(); },
+  'm-tab': (el) => { state.manage.tab = el.dataset.k; state.manage.q = ''; renderManage(); },
+  'm-open': (el) => openManage(el.dataset.n),
+  'm-merge': (el) => openMerge(+el.dataset.i),
+  'm-pickname': (el) => { $('#m-name').value = el.dataset.n; updMerge(); },
+  'm-save': (el) => mSave(el.dataset.n),
+  'm-save-merge': () => mSaveMerge(),
+  'm-del': (el) => mDelete(el.dataset.n),
+  'm-undo': () => mUndo(),
+  'm-color': (el) => { const n = mCtx.froms[0]; if (el.dataset.h === '') delete state.colors[n]; else state.colors[n] = +el.dataset.h; saveColors(); toast('Colore salvato'); },
   'dr-todo': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'todo'; render(); },
   'dens-toggle': () => { state.o.density = state.o.density === 'cmp' ? 'ext' : 'cmp'; lsSet('logOpts', state.o); renderLog(); },
   'todo-close': () => { state.logSub = 'list'; render(); },
@@ -1506,6 +1680,7 @@ document.addEventListener('input', (e) => {
   else if (t.id === 'cq') { state.cq = t.value; $('#cres').innerHTML = colsHtml(); }
   else if (t.id === 'gq') { state.gen.q = t.value; renderElementList(); }
   else if (t.id && t.id.startsWith('th-') && $('#th-prev')) updateThemePreview();
+  else if (t.id === 'mq') { state.manage.q = t.value; drawManageList(); }
   else if (t.id === 'smq') { state.smq = t.value; drawSmorfia(); }
   else if (t.id === 'itq') { state.itq = t.value; renderColItems(state.cols.find((x) => x.id === state.col)); }
 });
