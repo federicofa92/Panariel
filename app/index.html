@@ -198,7 +198,8 @@ div.hit, .hit { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-he
 .hit b { color: var(--text); font-weight: 500; }
 .ed label.f { margin: 10px 0 4px; }
 .ed textarea { min-height: 56px; }
-.ed .sugg { max-height: 62px; margin-top: 6px; }
+.ed .sugg { max-height: 190px; margin-top: 6px; }
+.tdr { display: flex; align-items: center; gap: 8px; }
 .lkrow { display: flex; gap: 8px; align-items: center; }
 .lkrow input { flex: 1; min-width: 0; }
 .lkbtn { padding: 0; width: 44px; height: 44px; flex: none; border-radius: 14px; }
@@ -360,6 +361,8 @@ const P = {
   db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   num: '<circle cx="12" cy="12" r="9"/><text x="12" y="12.6" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none" dominant-baseline="central">90</text>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4.500h11l-2.500 3.500 2.500 3.500H5"/>',
   inbox: '<path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6h-5a3 3 0 0 1-6 0z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
@@ -671,14 +674,15 @@ function hitLine(e) {
   });
   return out.length ? '<div class="hit">' + out.map(([k, v]) => '<b>' + k + ':</b> ' + esc(v)).join(' · ') + '</div>' : '';
 }
+const todoMark = (e) => (e.extra && e.extra.todo ? '<span class="muted small" style="display:inline-flex;vertical-align:middle;margin-left:6px" title="Da completare">' + I('flag', 13) + '</span>' : '');
 function rowHtml(e) {
   if (state.o.density === 'cmp') {
-    return '<div class="row cmp" data-a="view-entry" data-id="' + e.id + '"><div class="t">' + esc(e.title) + '</div><div class="s">' +
+    return '<div class="row cmp" data-a="view-entry" data-id="' + e.id + '"><div class="t">' + esc(e.title) + todoMark(e) + '</div><div class="s">' +
       esc([e.kind === 'concert' ? '' : e.creator, e.year].filter(Boolean).join(' · ')) + '</div>' + hitLine(e) + '</div>';
   }
   const dt = e.entry_date ? '<b>' + esc(e.entry_date.slice(8, 10) + '/' + e.entry_date.slice(5, 7)) + '</b>' + esc(e.entry_date.slice(0, 4)) : '<b>—</b>';
   const pills = e.tags.slice(0, 6).map(pill).join('') + (e.tags.length > 6 ? '<span class="pill" style="--h:0">+' + (e.tags.length - 6) + '</span>' : '');
-  return '<div class="row" data-a="view-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + '</div>' +
+  return '<div class="row" data-a="view-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + todoMark(e) + '</div>' +
     (subOf(e) ? '<div class="s">' + esc(subOf(e)) + '</div>' : '') + (pills ? '<div class="tg">' + pills + '</div>' : '') + hitLine(e) + '</div></div>';
 }
 function renderLogControls() {
@@ -864,24 +868,23 @@ async function mSaveMerge() {
 }
 
 /* ---------- Da completare (voci senza label) ---------- */
-const TODO_SINCE = '2026-12-05T14:50:00Z';
-const todoList = () => state.log.filter((e) => !e.tags.length && e.created_at && Date.parse(e.created_at) >= Date.parse(TODO_SINCE)).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
+const todoList = () => state.log.filter((e) => e.extra && e.extra.todo).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
 function renderTodo() {
   const k = state.todoKind || 'film';
   $('#view').innerHTML = pageHead('Da completare', '<button class="ib" data-a="todo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
-    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui.</p>' +
+    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo. Quando hai finito, tocca la spunta: la voce esce da qui.</p>' +
     '<div class="kbar">' + [['film', 'film'], ['book', 'book'], ['series', 'tv'], ['concert', 'music']].map(([kk, i]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="todo-kind" data-k="' + kk + '" aria-label="' + KIND[kk] + '">' + I(i, 20) + '</button>').join('') + '</div>' +
     '<input type="text" id="todo-in" placeholder="Titolo e premi Invio" autocomplete="off"><div id="todo-res"></div>';
   renderTodoList();
 }
 function renderTodoList() {
   const r = $('#todo-res'); if (!r) return; const l = todoList();
-  r.innerHTML = '<div class="count">' + l.length + ' da completare</div>' + (l.map((e) => '<div class="row cmp" data-a="view-entry" data-id="' + e.id + '"><div class="t">' + esc(e.title) + '</div><div class="s">' + esc([KIND[e.kind], e.creator, e.year, fmtDate(e.entry_date)].filter(Boolean).join(' · ')) + '</div></div>').join('') || '<p class="muted">Niente da completare.</p>');
+  r.innerHTML = '<div class="count">' + l.length + ' da completare</div>' + (l.map((e) => '<div class="row cmp tdr" data-a="view-entry" data-id="' + e.id + '"><div style="flex:1;min-width:0"><div class="t">' + esc(e.title) + '</div><div class="s">' + esc([KIND[e.kind], e.creator, e.year, fmtDate(e.entry_date)].filter(Boolean).join(' · ')) + '</div></div><button class="ib" data-a="todo-done" data-id="' + e.id + '" aria-label="Segna come completata" title="Segna come completata">' + I('check', 22) + '</button></div>').join('') || '<p class="muted">Niente da completare.</p>');
 }
 async function todoAdd(title) {
   title = title.trim(); if (!title) return;
   const k = state.todoKind || 'film';
-  const { data, error } = await sb.from('log_entries').insert({ kind: k, title, entry_date: new Date().toISOString().slice(0, 10), tags: [], extra: {} }).select().single();
+  const { data, error } = await sb.from('log_entries').insert({ kind: k, title, entry_date: new Date().toISOString().slice(0, 10), tags: [], extra: { todo: true } }).select().single();
   if (error) { toast('Non riuscito: ' + error.message, true); return; }
   state.log.push(prep(data)); renderTodoList(); toast('Aggiunto');
 }
@@ -925,6 +928,7 @@ function viewEntry(id, replace) {
     kv('Luogo', esc(e.place || '')) + kv('Paese del regista', esc(e.extra.country || '')) + kv('Aperture', esc(openersOf(e).join(', '))) + kv('Festival', esc(e.extra.festival || ''));
   if (e.tags.length) h += '<div class="chips" style="margin-top:14px">' + e.tags.map(pill).join('') + '</div>';
   if (e.notes) h += '<p class="notes">' + esc(e.notes) + '</p>';
+  if (e.extra.todo) h += '<button class="btn block" style="margin-top:14px" data-a="todo-done" data-id="' + e.id + '">' + I('check', 18) + 'Segna come completata</button>';
   openModal(h, replace ? false : modalOpen());
 }
 function openEntry(id) {
@@ -953,7 +957,7 @@ function openEntry(id) {
     '<div id="x-concert"><label class="f">Aperture (una o più)</label>' + tagEditorHtml('ed-open', 'Scrivi un artista e premi Invio') +
     '<label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div>' +
     '<label class="f">Label</label>' + tagEditorHtml('ed-tags') +
-    '<label class="f">Note</label><textarea id="ed-notes" rows="2">' + esc(d.notes || '') + '</textarea></div>' +
+    '<button type="button" class="chip' + (d.extra.todo ? ' on' : '') + '" id="ed-todo" data-a="ed-todo" style="margin-top:10px">' + I('flag', 15) + 'Da completare dopo</button></div>' +
     dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
     '<div class="actions">' + (e ? '<button class="btn danger" data-a="del-entry" data-id="' + e.id + '">Elimina</button>' : '') +
     '<button class="btn primary" data-a="save-entry" data-id="' + (e ? e.id : '') + '">Salva</button></div>', modalOpen());
@@ -970,11 +974,12 @@ async function saveEntry(id) {
   const setx = (k, v) => { if (v) extra[k] = v; else delete extra[k]; };
   if (kind === 'film' || kind === 'series') setx('country', g('#ed-country'));
   if (kind === 'concert') { const op = tagEditorValue('ed-open'); delete extra.opener; if (op.length) extra.openers = op; else delete extra.openers; setx('festival', g('#ed-festival')); }
+  if ($('#ed-todo').classList.contains('on')) extra.todo = true; else delete extra.todo;
   const year = parseInt($('#ed-year').value, 10);
   const row = {
     kind, title, creator: g('#ed-creator') || (kind === 'concert' ? title : null), year: isNaN(year) ? null : year,
     entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: $('#x-platform').classList.contains('hidden') ? (id ? (state.log.find((x) => x.id === +id) || {}).platform || null : null) : (g('#ed-platform') || null),
-    tags: tagEditorValue('ed-tags'), notes: g('#ed-notes') || null, extra,
+    tags: tagEditorValue('ed-tags'), extra,
   };
   const q = id ? sb.from('log_entries').update(row).eq('id', +id) : sb.from('log_entries').insert(row);
   const { data, error } = await q.select().single();
@@ -1137,6 +1142,17 @@ async function deleteCol() {
   state.col = null; closeModalAll(); renderLists();
 }
 
+
+async function todoDone(id) {
+  const e = state.log.find((x) => x.id === +id); if (!e) return;
+  const extra = Object.assign({}, e.extra); delete extra.todo;
+  const { error } = await sb.from('log_entries').update({ extra }).eq('id', e.id);
+  if (error) { toast('Non riuscito: ' + error.message, true); return; }
+  e.extra = extra; prep(e);
+  if (modalOpen()) closeModalAll();
+  if (state.logSub === 'todo') renderTodoList(); else if (state.logSub === 'stats') renderStats(); else refreshLog();
+  toast('Segnata come completata');
+}
 
 /* ---------- Statistiche (sottosezione del Raccoglitore) ---------- */
 let charts = [];
@@ -1500,7 +1516,7 @@ function drawerHtml() {
   const grp = (k, ic, t, body) => '<button class="dg' + (state.dopen[k] ? ' open' : '') + '" data-a="dr-grp" data-k="' + k + '">' + I(ic, 20) + '<span class="tx">' + t + '</span><span class="ch">' + I('down', 18) + '</span></button>' + (state.dopen[k] ? '<div class="dgb">' + body + '</div>' : '');
   return '<div class="dh"><div class="av">' + esc((em[0] || 'P').toUpperCase()) + '</div><div class="who">' + esc(em.split('@')[0]) + '<div class="muted small" style="font-weight:400">' + esc(em) + '</div></div>' +
     '<button class="x" data-a="dr-logout" aria-label="Esci" title="Esci">' + I('out', 21) + '</button><button class="x" data-a="close-drawer" aria-label="Chiudi">' + I('x', 22) + '</button></div>' +
-    grp('rac', 'jar', 'Raccoglitore', row('dr-todo', 'inbox', 'Da completare', todoList().length + ' voci') + row('dr-manage', 'tag', 'Label e luoghi') + row('dr-tmdb', 'key', 'Chiave TMDB')) +
+    grp('rac', 'jar', 'Raccoglitore', row('dr-todo', 'inbox', 'Da completare', todoList().length + (todoList().length === 1 ? ' voce' : ' voci')) + row('dr-manage', 'tag', 'Label e luoghi') + row('dr-tmdb', 'key', 'Chiave TMDB')) +
     grp('pan', 'num', 'Il mio Panariel', row('dr-theme', 'palette', 'Aspetto') + row('dr-admin', 'db', 'Gestione elementi')) +
     grp('app', 'sliders', 'App', row('dr-prefs', 'sliders', 'Preferenze') + row('dr-export', 'dl', 'Copia dei dati', '', false));
 }
@@ -1680,6 +1696,8 @@ const actions = {
   'm-color': (el) => { const n = mCtx.froms[0]; if (el.dataset.h === '') delete state.colors[n]; else state.colors[n] = +el.dataset.h; saveColors(); toast('Colore salvato'); },
   'dr-todo': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'todo'; render(); },
   'dens-toggle': () => { state.o.density = state.o.density === 'cmp' ? 'ext' : 'cmp'; lsSet('logOpts', state.o); renderLog(); },
+  'todo-done': (el) => todoDone(el.dataset.id),
+  'ed-todo': (el) => el.classList.toggle('on'),
   'todo-close': () => { state.logSub = 'list'; render(); },
   'todo-kind': (el) => { state.todoKind = el.dataset.k; document.querySelectorAll('[data-a=todo-kind]').forEach((b) => b.classList.toggle('on', b === el)); },
   yr: (el) => { const b = document.getElementById(el.dataset.id); if (b) b.classList.toggle('hidden'); },
