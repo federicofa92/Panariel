@@ -200,7 +200,8 @@ input[type=date] { min-width: 0; }
 #genout { margin-top: 14px; }
 #genout .gtext { margin: 14px 0; line-height: 1.05; overflow-wrap: anywhere; }
 #genout iframe { width: 100%; border: 0; aspect-ratio: 16 / 9; height: auto; border-radius: 14px; }
-#genout iframe.sp { aspect-ratio: auto; height: 352px; }
+#genout iframe.sp { aspect-ratio: auto; height: 400px; }
+@media (max-width: 520px) { #genout iframe.sp { height: 450px; } }
 #genout iframe.sp1 { aspect-ratio: auto; height: 152px; }
 #genout img { max-width: 100%; height: auto; border-radius: 14px; }
 .erow { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
