@@ -1610,8 +1610,8 @@ function elementHtml(el) {
   const m = esc(media);
   if (cat === 'video') h += '<iframe src="' + m + '" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>';
   else if (cat === 'image') h += '<img src="' + m + '" alt="">';
-  else if (cat === 'playlist') h += '<iframe class="sp" src="https://open.spotify.com/embed/playlist/' + m + '" allow="encrypted-media" loading="lazy"></iframe>';
-  else if (cat === 'spotify-song') h += '<iframe class="sp1" src="https://open.spotify.com/embed/track/' + m + '" allow="encrypted-media" loading="lazy"></iframe>';
+  else if (cat === 'playlist') h += '<iframe class="sp" src="https://open.spotify.com/embed/playlist/' + m + '" loading="lazy"></iframe>';
+  else if (cat === 'spotify-song') h += '<iframe class="sp1" src="https://open.spotify.com/embed/track/' + m + '" loading="lazy"></iframe>';
   else if (cat === 'streetview') h += '<iframe src="' + m + '" allowfullscreen loading="lazy"></iframe>';
   return h;
 }

@@ -125,7 +125,6 @@
     playlistIframe.src = `https://open.spotify.com/embed/playlist/${playlistID}`;
     playlistIframe.frameborder = '0px';
     playlistIframe.allowtransparency = 'true';
-    playlistIframe.allow = 'encrypted-media';
     elementDiv.appendChild(playlistIframe);
   }
   
@@ -164,7 +163,7 @@
     elementDiv.innerHTML = `
       <p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>
       <div style="display: flex; justify-content: center;">
-        <iframe class="playlist-iframe" src="https://open.spotify.com/embed/playlist/${playlistID}" frameborder="0px" allowtransparency="true" allow="encrypted-media"></iframe>
+        <iframe class="playlist-iframe" src="https://open.spotify.com/embed/playlist/${playlistID}" frameborder="0px" allowtransparency="true"></iframe>
       </div>
     `;
   } 
@@ -173,7 +172,7 @@
     const songID = randomElement.content;
     elementDiv.innerHTML = `
     <div style="display: flex; justify-content: center;">
-    <iframe class="spotify-song-iframe" src="https://open.spotify.com/embed/track/${songID}" width="1800" height="200" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>
+    <iframe class="spotify-song-iframe" src="https://open.spotify.com/embed/track/${songID}" width="1800" height="200" frameborder="0" allowtransparency="true"></iframe>
   </div>
     `;
   }
@@ -187,7 +186,7 @@
     elementDiv.innerHTML = `
       <p class="text-container" style="font-family: ${font}; font-size: ${fontSize};">${textContent}</p>
       <div style="display: flex; justify-content: center;">
-      <iframe class="spotify-song-iframe" src="https://open.spotify.com/embed/track/${songID}" width="1800" height="200" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>
+      <iframe class="spotify-song-iframe" src="https://open.spotify.com/embed/track/${songID}" width="1800" height="200" frameborder="0" allowtransparency="true"></iframe>
     </div>
     `;
 
