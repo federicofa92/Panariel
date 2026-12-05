@@ -193,10 +193,12 @@ input[type=date] { min-width: 0; }
 #genout iframe.sp { aspect-ratio: auto; height: 352px; }
 #genout iframe.sp1 { aspect-ratio: auto; height: 152px; }
 #genout img { max-width: 100%; height: auto; border-radius: 14px; }
-.erow { display: flex; gap: 10px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.erow .id { width: 38px; color: var(--muted); font-size: 11px; flex: none; text-align: right; }
-.erow .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.erow .ct { font-size: 10.5px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; flex: none; }
+.erow { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.erow .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; text-align: left; }
+.erow .id { color: var(--muted); font-size: 11px; margin-right: 6px; }
+.erow .sub { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; margin-top: 1px; }
+.erow .chip { flex: none; white-space: nowrap; }
+.stat { display: block; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .erow.broken .nm { color: var(--danger); }
 .themebox { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 10px 0; text-align: center; }
 
@@ -714,7 +716,7 @@ function filteredLog() {
 }
 const GROUPS = {
   none: ['Nessuno', null],
-  year: ['Anno di visione', (e) => (e.entry_date ? e.entry_date.slice(0, 4) : 'Senza data')],
+  year: ['Anno della data', (e) => (e.entry_date ? e.entry_date.slice(0, 4) : 'Senza data')],
   oyear: ['Anno dell\'opera', (e) => (e.year ? String(e.year) : 'Senza anno')],
   decade: ['Decennio dell\'opera', (e) => (e.year ? Math.floor(e.year / 10) * 10 + '-' + (Math.floor(e.year / 10) * 10 + 9) : 'Senza anno')],
   kind: ['Tipologia', (e) => KIND[e.kind]],
@@ -951,8 +953,7 @@ function renderMemo() {
   const k = state.memoKind;
   $('#view').innerHTML = pageHead('Memo', '<button class="ib" data-a="memo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>', '<button class="ib" data-a="memo-opts" aria-label="Visualizzazione" title="Visualizzazione">' + I('sliders', 24) + '</button>') +
     '<div class="kbar">' + MEMO_KINDS.map(([kk, i, lab]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="memo-kind" data-k="' + kk + '" aria-label="' + lab + '">' + I(i, 20) + '</button>').join('') + '</div>' +
-    '<input type="text" id="memo-in" placeholder="' + (k === 'book' ? 'Titolo del libro' : k === 'series' ? 'Titolo della serie' : k === 'film' ? 'Titolo del film' : 'Titolo (aggiungo come ' + (state.memoAddKind === 'series' ? 'serie' : state.memoAddKind === 'book' ? 'libro' : 'film') + ')') + ' e premi Invio" autocomplete="off">' +
-    (k === 'all' ? '<div class="kbar" style="margin-top:6px">' + [['film', 'film', 'Film'], ['series', 'tv', 'Serie'], ['book', 'book', 'Libro']].map(([kk, i, lab]) => '<button type="button" class="chip' + ((state.memoAddKind || 'film') === kk ? ' on' : '') + '" data-a="memo-addkind" data-k="' + kk + '">' + I(i, 15) + lab + '</button>').join('') + '</div>' : '') +
+    '<input type="text" id="memo-in" placeholder="' + (k === 'book' ? 'Titolo del libro' : k === 'series' ? 'Titolo della serie' : k === 'film' ? 'Titolo del film' : 'Titolo (poi scegli film, serie o libro)') + ' e premi Invio" autocomplete="off">' +
     '<div id="memo-res"></div>';
   renderMemoList();
 }
@@ -989,7 +990,13 @@ function renderMemoList() {
 }
 async function memoAdd(title) {
   title = title.trim(); if (!title) return;
-  const kind = state.memoKind === 'all' ? (state.memoAddKind || 'film') : state.memoKind;
+  if (state.memoKind === 'all') {
+    showDlg('<div class="dlgbox"><h4>Cos\'è?</h4><p>' + esc(title) + '</p>' + [['film', 'film', 'Film'], ['series', 'tv', 'Serie'], ['book', 'book', 'Libro']].map(([kk, ic, lab]) => '<button type="button" class="po" data-a="memo-addas" data-k="' + kk + '" data-t="' + esc(title) + '"><span>' + lab + '</span>' + I(ic, 20) + '</button>').join('') + '</div>');
+    return;
+  }
+  memoInsert(state.memoKind, title);
+}
+async function memoInsert(kind, title) {
   const { data, error } = await sb.from('memo').insert({ kind, title }).select().single();
   if (error) { toast('Non salvato: ' + error.message, true); return; }
   state.memo.unshift(data); renderMemoList(); toast('Aggiunto');
@@ -1497,11 +1504,11 @@ function colsOld(title, pairs) {
   return '<div class="panel" style="--c:' + col + '"><h3>' + esc(title) + '</h3><div class="cols">' + pairs.map((r, bi) =>
     '<button class="colb" data-a="bar" data-c="' + ci + '" data-b="' + bi + '"><span class="cv">' + (r[1] || '') + '</span><span class="cb" style="height:' + Math.round(r[1] / max * 118) + 'px"></span><span>' + esc(r[0]) + '</span></button>').join('') + '</div></div>';
 }
-function openBar(ci, bi) {
+function openBar(ci, bi, stack) {
   const ch = charts[ci], r = ch && ch.rows[bi]; if (!r) return;
   state.curBar = { title: ch.title, label: String(r[0]) };
   const items = r[2].filter((e) => state.log.includes(e)).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
-  openModal(sheetHead(String(r[0])) + '<p class="muted small" style="margin:0 0 8px">' + esc(ch.title) + ' · ' + items.length + (items.length === 1 ? ' elemento' : ' elementi') + ' · dal più recente</p>' + items.map(rowHtml).join(''));
+  openModal(sheetHead(String(r[0])) + '<p class="muted small" style="margin:0 0 8px">' + esc(ch.title) + ' · ' + items.length + (items.length === 1 ? ' elemento' : ' elementi') + ' · dal più recente</p>' + items.map(rowHtml).join(''), stack);
 }
 function reopenBar(cb) {
   for (let ci = 0; ci < charts.length; ci++) { const bi = charts[ci].rows.findIndex((x) => charts[ci].title === cb.title && String(x[0]) === cb.label); if (bi >= 0) { openBar(ci, bi); return; } }
@@ -1516,27 +1523,35 @@ function renderStats() {
   const undated = base.filter((e) => !e.entry_date).length;
   let html = pageHead('Statistiche', '<button class="ib" data-a="stats-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
     '<div class="kbar">' + kinds.map(([k, i]) => '<button class="kbtn' + (s.kind === k ? ' on' : '') + '" data-a="skind" data-k="' + k + '" aria-label="' + KIND[k] + '">' + I(i, 20) + '</button>').join('') + '</div>' +
-    selHtml('syear', [['all', 'Tutti gli anni di visione']].concat(years.map((y) => [y, y])), s.year, { cb: (v) => { state.stat.year = v; renderStats(); } });
+    selHtml('syear', [['all', s.kind === 'concert' ? 'Tutti gli anni' : s.kind === 'book' ? 'Tutti gli anni di lettura' : 'Tutti gli anni di visione']].concat(years.map((y) => [y, y])), s.year, { cb: (v) => { state.stat.year = v; renderStats(); } });
   const withDate = data.filter((e) => e.entry_date).length;
-  html += '<div class="cards"><div class="stat"><b>' + data.length + '</b><span>' + KIND[s.kind] + (s.year === 'all' ? '' : ' nel ' + s.year) + '</span></div>' +
-    '<div class="stat"><b>' + new Set(data.map((e) => e.creator).filter(Boolean)).size + '</b><span>' + (s.kind === 'book' ? 'autori' : s.kind === 'concert' ? 'artisti' : 'registi') + '</span></div>' +
-    '<div class="stat"><b>' + (s.year === 'all' ? undated : withDate) + '</b><span>' + (s.year === 'all' ? 'senza data' : 'con data') + '</span></div></div>';
   const dated = data.filter((e) => e.entry_date);
   const decade = (e) => (e.year ? Math.floor(e.year / 10) * 10 + '-' + (Math.floor(e.year / 10) * 10 + 9) : null);
+  let body = '';
   if (s.kind === 'film' || s.kind === 'series') {
-    html += bars('Per regista', byCount(countBy(data, (e) => e.creator)), 15) +
+    body += bars('Per regista', byCount(countBy(data, (e) => e.creator)), 15) +
       yearChart('Per anno di visione', dated) +
       bars('Per decennio dell\'opera', byKeyAsc(countBy(data, decade)), 20) +
       bars('Per paese del regista', byCount(countBy(data, (e) => e.extra.country)), 15) +
       bars('Per piattaforma', byCount(countBy(data, (e) => e.platform)), 12) +
       bars('Label più usate', byCount(countTags(data)), 15);
   } else if (s.kind === 'book') {
-    html += bars('Per autore', byCount(countBy(data, (e) => e.creator)), 15) + yearChart('Per anno di lettura', dated) +
+    body += bars('Per autore', byCount(countBy(data, (e) => e.creator)), 15) + yearChart('Per anno di lettura', dated) +
       bars('Per decennio di pubblicazione', byKeyAsc(countBy(data, decade)), 20);
   } else if (s.kind === 'concert') {
-    html += bars('Per artista', byCount(countBy(data, (e) => e.title)), 15) + yearChart('Per anno', dated) +
+    body += bars('Per artista', byCount(countBy(data, (e) => e.title)), 15) + yearChart('Per anno', dated) +
       bars('Per luogo', byCount(countBy(data, (e) => e.place)), 12) + bars('Per festival', byCount(countBy(data, (e) => e.extra.festival)), 12);
   }
+  const KP = { film: 'Film', book: 'Libri', series: 'Serie', concert: 'Concerti' };
+  const who = s.kind === 'book' ? 'autori' : s.kind === 'concert' ? 'artisti' : 'registi';
+  const cAll = charts.push({ title: KP[s.kind] + (s.year === 'all' ? '' : ' · ' + s.year), rows: [['Tutti · ' + data.length, data.length, data]] }) - 1;
+  const crPairs = byCount(countBy(data, (e) => (s.kind === 'concert' ? e.title : e.creator)));
+  const cCr = charts.push({ title: who.charAt(0).toUpperCase() + who.slice(1), rows: crPairs }) - 1;
+  const third = s.year === 'all' ? data.filter((e) => !e.entry_date) : dated;
+  const cTh = charts.push({ title: KP[s.kind], rows: [[s.year === 'all' ? 'Senza data' : 'Con data', third.length, third]] }) - 1;
+  html += '<div class="cards"><button class="stat" data-a="bar" data-c="' + cAll + '" data-b="0"><b>' + data.length + '</b><span>' + KP[s.kind] + (s.year === 'all' ? '' : ' nel ' + s.year) + '</span></button>' +
+    '<button class="stat" data-a="statlist" data-c="' + cCr + '"><b>' + crPairs.length + '</b><span>' + who + '</span></button>' +
+    '<button class="stat" data-a="bar" data-c="' + cTh + '" data-b="0"><b>' + third.length + '</b><span>' + (s.year === 'all' ? 'senza data' : 'con data') + '</span></button></div>' + body;
   if (!data.length) html += '<p class="muted">Nessun dato.</p>';
   html += '<p class="hint" style="text-align:center">Tocca una barra per vedere gli elementi che la compongono.</p>';
   $('#view').innerHTML = html;
@@ -1616,7 +1631,7 @@ function renderElementList() {
   const cnt = (k) => g.els.filter((e) => catOf(e.type) === k).length;
   if ($('#gcats')) $('#gcats').innerHTML = [['all', 'Tutti', g.els.length], ...Object.entries(CAT).map(([k, l]) => [k, l, cnt(k)]), ['broken', 'Da controllare', broken]].map(([k, l, n]) => '<button class="' + (g.cat === k ? 'on' : '') + '" data-a="gcat" data-k="' + k + '"><b>' + n + '</b><span>' + esc(l) + '</span></button>').join('');
   const list = g.els.filter((e) => (g.cat === 'all' || (g.cat === 'broken' ? e.broken : catOf(e.type) === g.cat)) && (!q || fold(elName(e) + ' ' + JSON.stringify(e.content)).includes(q))).sort((a, b) => b.id - a.id);
-  $('#gres').innerHTML = '<div class="count">' + list.length + ' di ' + g.els.length + ' elementi</div>' + list.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '" data-a="edit-element" data-id="' + e.id + '"><span class="id">#' + e.id + '</span><span class="nm">' + esc(elName(e)) + '</span><span class="ct">' + CAT[catOf(e.type)] + '</span></div>').join('');
+  $('#gres').innerHTML = '<div class="count">' + list.length + ' di ' + g.els.length + ' elementi</div>' + list.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '" data-a="edit-element" data-id="' + e.id + '"><div class="nm"><span class="id">#' + e.id + '</span>' + esc(elName(e)) + '<span class="sub">' + CAT[catOf(e.type)] + (e.smorfia_number ? ' · Smorfia ' + e.smorfia_number : '') + (e.broken ? ' · da controllare' : '') + '</span></div></div>').join('');
 }
 
 /* ---------- Elementi del generatore ---------- */
@@ -1701,6 +1716,14 @@ async function elPreview() {
     set('<iframe class="pvf" src="' + esc(u) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>');
   }
 }
+const smoLabel = (n) => (n && SMORFIA[n - 1] ? n + ' · ' + SMORFIA[n - 1][1] : 'Scegli un numero libero');
+function openSmoPicker() {
+  const eid = ($('.sheet') || {})._eid, cur = parseInt($('#el-smon').value, 10) || 0;
+  const used = new Set(state.gen.els.filter((e) => e.smorfia_number && e.id !== eid).map((e) => e.smorfia_number));
+  const free = SMORFIA.filter((s) => !used.has(s[0]));
+  showDlg('<div class="dlgbox"><h4>Numeri liberi</h4><p class="small" style="margin:0 0 8px">' + free.length + ' liberi su 90 · tocca per scegliere</p>' +
+    (free.map((s) => '<button type="button" class="po' + (s[0] === cur ? ' on' : '') + '" data-a="smo-set" data-n="' + s[0] + '"><span><b>' + s[0] + '</b> · ' + esc(s[1]) + (s[2] !== s[1] ? ' <span class="muted small">· ' + esc(s[2]) + '</span>' : '') + '</span>' + (s[0] === cur ? '<span>✓</span>' : '') + '</button>').join('') || '<p class="muted">Sono tutti assegnati.</p>') + '</div>');
+}
 function openElement(id) {
   const el = id ? state.gen.els.find((x) => x.id === +id) : null;
   const cat = el ? catOf(el.type) : 'text';
@@ -1724,11 +1747,11 @@ function openElement(id) {
     '<div id="el-prev" class="elprev"></div>' +
     '<label class="f">Nome database (solo per te)</label><input type="text" id="el-name" value="' + esc(el ? el.content_name || '' : '') + '">' +
     '<label class="swrow"><span>Elemento Smorfia</span><input type="checkbox" class="sw" id="el-smo"' + (el && el.smorfia_number ? ' checked' : '') + '></label>' +
-    '<div id="el-smogrp" class="' + (el && el.smorfia_number ? '' : 'hidden') + '"><label class="f">Numero Smorfia (1-90)</label><input type="number" id="el-smon" min="1" max="90" value="' + esc(el && el.smorfia_number || '') + '"></div>' +
+    '<div id="el-smogrp" class="' + (el && el.smorfia_number ? '' : 'hidden') + '"><label class="f">Numero Smorfia</label><input type="hidden" id="el-smon" value="' + esc(el && el.smorfia_number || '') + '"><button type="button" class="sel" id="el-smob" data-a="smo-pick"><span class="sl">' + esc(smoLabel(el && el.smorfia_number)) + '</span>' + I('down', 18) + '</button></div>' +
     '<div class="actions">' + (el ? '<button class="btn danger" data-a="del-element" data-id="' + el.id + '">Elimina</button>' : '') + '<button class="btn primary" data-a="save-element" data-id="' + (el ? el.id : '') + '">Salva</button></div>');
-  $('.sheet')._media = media; sync();
+  $('.sheet')._media = media; $('.sheet')._eid = el ? el.id : null; sync();
   $('#el-image').addEventListener('change', elPreview);
-  $('#el-smo').addEventListener('change', (e) => $('#el-smogrp').classList.toggle('hidden', !e.target.checked));
+  $('#el-smo').addEventListener('change', (e) => { $('#el-smogrp').classList.toggle('hidden', !e.target.checked); if (e.target.checked && !$('#el-smon').value) openSmoPicker(); });
 }
 async function saveElement(id) {
   const g = (s) => $(s).value.trim(), cat = sv('el-cat'), existing = id ? state.gen.els.find((x) => x.id === +id) : null;
@@ -1808,7 +1831,7 @@ function admDiag() {
 }
 function drawDiag() {
   const l = state.gen.els.filter((e) => state.diagAll || e.broken).sort((a, b) => b.id - a.id);
-  $('#dres').innerHTML = '<div class="count">' + l.length + ' elementi</div>' + (l.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '"><span class="id">#' + e.id + '</span><span class="nm" data-a="edit-element" data-id="' + e.id + '">' + esc(elName(e)) + '<br><span class="muted small">' + CAT[catOf(e.type)] + (e.checked_at ? ' · verificato ' + fmtDate(e.checked_at.slice(0, 10)) : ' · mai verificato') + '</span></span>' +
+  $('#dres').innerHTML = '<div class="count">' + l.length + ' elementi</div>' + (l.map((e) => '<div class="erow' + (e.broken ? ' broken' : '') + '"><div class="nm" data-a="edit-element" data-id="' + e.id + '"><span class="id">#' + e.id + '</span>' + esc(elName(e)) + '<span class="sub">' + CAT[catOf(e.type)] + (e.checked_at ? ' · verificato ' + fmtDate(e.checked_at.slice(0, 10)) : ' · mai verificato') + '</span></div>' +
     '<button class="chip" data-a="tgl-broken" data-id="' + e.id + '">' + (e.broken ? 'Segna ok' : 'Segna rotto') + '</button></div>').join('') || '<p class="muted">Nessun elemento da controllare.</p>');
 }
 const ytId = (u) => { const m = String(u || '').match(/\/embed\/([^?&]+)/); return m ? m[1] : null; };
@@ -1998,7 +2021,8 @@ const actions = {
   'edit-entry': (el) => openEntry(el.dataset.id),
   'save-entry': (el) => saveEntry(el.dataset.id),
   'del-entry': (el) => deleteEntry(el.dataset.id),
-  bar: (el) => openBar(+el.dataset.c, +el.dataset.b),
+  bar: (el) => openBar(+el.dataset.c, +el.dataset.b, el.dataset.stack === '1'),
+  statlist: (el) => { const ci = +el.dataset.c, ch = charts[ci]; if (!ch) return; openModal(sheetHead(ch.title) + '<p class="muted small" style="margin:0 0 8px">' + ch.rows.length + ' · tocca per vedere gli elementi</p>' + ch.rows.map((r, bi) => '<button class="po" data-a="bar" data-stack="1" data-c="' + ci + '" data-b="' + bi + '"><span>' + esc(r[0]) + '</span><b>' + r[1] + '</b></button>').join('')); },
   lookup: (el) => {
     const inEntry = !!$('#ed-kind'), inMemo = !!$('#mm-title'); const kind = inEntry ? sv('ed-kind') : inMemo ? $('.sheet')._memo.kind : 'film';
     const title = inEntry ? $('#ed-title').value : inMemo ? $('#mm-title').value : $('#it-title').value;
@@ -2055,7 +2079,7 @@ const actions = {
   'dens-toggle': () => { state.o.density = state.o.density === 'cmp' ? 'ext' : 'cmp'; lsSet('logOpts', state.o); renderLog(); },
   'todo-done': (el) => todoDone(el.dataset.id),
   'ed-todo': (el) => el.classList.toggle('on'),
-  'memo-addkind': (el) => { state.memoAddKind = el.dataset.k; renderMemo(); },
+  'memo-addas': (el) => { const k = el.dataset.k, t = el.dataset.t; closeDlg(); memoInsert(k, t); },
   'posters-close': () => { state.logSub = 'list'; render(); },
   'posters-run': () => postersRun(),
   'posters-stop': () => { state.ptr.stop = true; },
@@ -2076,6 +2100,8 @@ const actions = {
   'todo-close': () => { state.logSub = 'list'; render(); },
   'todo-kind': (el) => { state.todoKind = el.dataset.k; document.querySelectorAll('[data-a=todo-kind]').forEach((b) => b.classList.toggle('on', b === el)); },
   yr: (el) => { const b = document.getElementById(el.dataset.id); if (b) b.classList.toggle('hidden'); },
+  'smo-pick': () => openSmoPicker(),
+  'smo-set': (el) => { const n = +el.dataset.n; $('#el-smon').value = n; $('#el-smob .sl').textContent = smoLabel(n); closeDlg(); },
   atab: (el) => { state.adm = el.dataset.k; renderAdmin(); },
   smf: (el) => { state.smf = el.dataset.k; admSmorfia(); },
   scan: () => scanLinks(),
