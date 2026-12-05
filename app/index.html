@@ -947,7 +947,7 @@ function renderMemo() {
 }
 function memoRow(m, showKind) {
   return '<div class="row cmp tdr" data-a="memo-edit" data-id="' + m.id + '">' + (m.poster_url ? '<img class="mth" src="' + esc(safeUrl(m.poster_url)) + '" alt="">' : '') +
-    '<div style="flex:1;min-width:0"><div class="t">' + esc(m.title) + '</div><div class="s">' + esc([showKind ? KIND[m.kind] : '', m.creator, m.year].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<div style="flex:1;min-width:0"><div class="t">' + esc(m.title) + '</div><div class="s">' + esc([showKind ? KIND[m.kind] : '', m.creator, m.year].filter(Boolean).join(' · ')) + '</div>' + (m.extra && m.extra.verify ? '<div class="hit" style="margin-top:2px">' + I('flag', 12) + ' Da verificare: tocca per scegliere il risultato giusto</div>' : '') + '</div>' +
     '<button class="ib" data-a="memo-del" data-id="' + m.id + '" aria-label="Elimina" title="Elimina">' + I('trash', 20) + '</button>' +
     '<button class="ib" data-a="memo-done" data-id="' + m.id + '" aria-label="Fatto" title="Visto o letto: passa nel Raccoglitore">' + I('check', 22) + '</button></div>';
 }
@@ -986,18 +986,22 @@ async function memoAdd(title) {
 }
 async function memoFill(m) {
   try {
-    let patch = null;
+    const t = mFold(m.title); let patch = null, cands = [];
     if (m.kind === 'book') {
-      const res = await olSearch(m.title); const x = res[0]; if (!x) return;
-      patch = { title: x.title, creator: x.creator || null, year: x.year, poster_url: x.poster };
+      cands = await olSearch(m.title);
+      const ex = cands.filter((x) => x.poster && mFold(x.title) === t);
+      if (ex.length === 1) patch = { title: ex[0].title, creator: ex[0].creator || null, year: ex[0].year, poster_url: ex[0].poster };
     } else {
       if (!lsGet('tmdbKey', '')) return;
-      const res = await tmdbSearch(m.title), want = m.kind === 'series' ? 'tv' : 'movie';
-      const x = res.find((y) => y.media === want) || res[0]; if (!x) return;
-      const det = await tmdbDetails(x).catch(() => ({}));
-      patch = { title: x.title, creator: det.creator || null, year: x.year, poster_url: x.poster, extra: Object.assign({}, m.extra, { tmdb_id: x.id }, det.country ? { country: det.country } : {}) };
-      if (x.media === 'tv' && m.kind === 'film') patch.kind = 'series'; else if (x.media === 'movie' && m.kind === 'series') patch.kind = 'film';
+      cands = await tmdbSearch(m.title);
+      const want = m.kind === 'series' ? 'tv' : 'movie', ex = cands.filter((x) => x.media === want && mFold(x.title) === t);
+      if (ex.length === 1) {
+        const x = ex[0], det = await tmdbDetails(x).catch(() => ({}));
+        patch = { title: x.title, creator: det.creator || null, year: x.year, poster_url: x.poster, extra: Object.assign({}, m.extra, { tmdb_id: x.id }, det.country ? { country: det.country } : {}) };
+      }
     }
+    if (!patch && cands.length) patch = { extra: Object.assign({}, m.extra, { verify: true }) };
+    if (!patch) return;
     const { data } = await sb.from('memo').update(patch).eq('id', m.id).select().single();
     if (data) { Object.assign(m, data); if (state.logSub === 'memo') renderMemoList(); }
   } catch (e) { /* senza connessione o chiave: resta il solo titolo */ }
@@ -1009,11 +1013,12 @@ function memoEdit(id) {
     '<div class="actions"><button class="btn danger" data-a="memo-del" data-id="' + m.id + '">Elimina</button><button class="btn primary" data-a="memo-save" data-id="' + m.id + '">Salva</button></div>');
   $('.sheet')._extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {});
   $('.sheet')._memo = m;
+  if (m.extra && m.extra.verify) runLookup(m.kind, m.title, m.kind === 'book' ? 'book' : 'film');
 }
 async function memoSave(id) {
   const m = state.memo.find((x) => x.id === +id); if (!m) return;
   const title = $('#mm-title').value.trim(); if (!title) { toast('Il titolo è obbligatorio', true); return; }
-  const ex = Object.assign({}, $('.sheet')._extra), poster = ex.poster_url || null; delete ex.poster_url;
+  const ex = Object.assign({}, $('.sheet')._extra), poster = ex.poster_url || null; delete ex.poster_url; delete ex.verify;
   const y = parseInt($('#mm-year').value, 10);
   const { data, error } = await sb.from('memo').update({ title, creator: $('#mm-creator').value.trim() || null, year: isNaN(y) ? null : y, poster_url: poster, extra: ex }).eq('id', m.id).select().single();
   if (error) { toast('Non salvato: ' + error.message, true); return; }
@@ -1036,7 +1041,7 @@ async function memoDone(id) {
       state.memo = state.memo.filter((x) => x.id !== m.id); renderMemoList(); toast('Tolto dal memo'); return;
     }
   }
-  const extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {});
+  const extra = Object.assign({}, m.extra, m.poster_url ? { poster_url: m.poster_url } : {}); delete extra.verify;
   openEntry(null, { kind: m.kind, title: m.title, creator: m.creator || '', year: m.year || '', extra, _memo: m.id });
 }
 
@@ -1224,7 +1229,7 @@ function openEntry(id, pre) {
     $('#x-concert').classList.toggle('hidden', k !== 'concert');
     const showPl = (k === 'film' || k === 'series' || k === 'other');
     $('#x-platform').classList.toggle('hidden', !showPl); $('#row-dp').classList.toggle('one', !showPl);
-    $('#x-creator').classList.toggle('hidden', k === 'concert'); $('#row-cy').classList.toggle('one', k === 'concert');
+    $('#x-creator').classList.toggle('hidden', k === 'concert'); $('#x-year').classList.toggle('hidden', k === 'concert'); $('#row-cy').classList.toggle('hidden', k === 'concert');
     $('#lb-title').textContent = k === 'concert' ? 'Artista principale' : k === 'quote' ? 'Citazione' : 'Titolo';
     $('#lb-creator').textContent = k === 'film' ? 'Regista' : k === 'book' ? 'Autore' : k === 'series' ? 'Creatore / regista' : 'Autore';
   };
@@ -1234,7 +1239,7 @@ function openEntry(id, pre) {
     '<div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div></div>' +
     '<label class="f" id="lb-title">Titolo</label><div class="lkrow"><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() + '</div><div id="lkres"></div>' +
     '<div class="two" id="row-cy"><div id="x-creator"><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
-    '<div><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
+    '<div id="x-year"><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
     '<div class="two" id="row-dp"><div><label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place"></div>' +
     '<div id="x-platform"><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
     '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
@@ -1259,7 +1264,7 @@ async function saveEntry(id) {
   if (kind === 'film' || kind === 'series') setx('country', g('#ed-country'));
   if (kind === 'concert') { const op = tagEditorValue('ed-open'); delete extra.opener; if (op.length) extra.openers = op; else delete extra.openers; setx('festival', g('#ed-festival')); }
   if ($('#ed-todo').classList.contains('on')) extra.todo = true; else delete extra.todo;
-  const year = parseInt($('#ed-year').value, 10);
+  const dt = $('#ed-date').value, year = kind === 'concert' ? (dt ? parseInt(dt.slice(0, 4), 10) : NaN) : parseInt($('#ed-year').value, 10);
   const row = {
     kind, title, creator: g('#ed-creator') || (kind === 'concert' ? title : null), year: isNaN(year) ? null : year,
     entry_date: $('#ed-date').value || null, place: g('#ed-place') || null, platform: $('#x-platform').classList.contains('hidden') ? (id ? (state.log.find((x) => x.id === +id) || {}).platform || null : null) : (g('#ed-platform') || null),
