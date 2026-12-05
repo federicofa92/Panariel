@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Panariel Personale</title>
+<title>Panariel</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" id="themeColor" content="#ffffff">
 <link rel="icon" href="icon-192.png">
@@ -190,10 +190,18 @@ input[type=date] { min-width: 0; }
 .themebox { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 10px 0; text-align: center; }
 
 /* navigazione */
-nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; background: var(--bg); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); z-index: 20; }
-nav.tabs button { flex: 1; max-width: 130px; height: 58px; border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; font-size: 10.5px; letter-spacing: .02em; }
+nav.tabs { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 999px; padding: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.08); z-index: 20; }
+nav.tabs button { width: 88px; height: 50px; border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; font-size: 10.5px; letter-spacing: .02em; }
+div.hit, .hit { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+.hit b { color: var(--text); font-weight: 500; }
+.ed label.f { margin: 10px 0 4px; }
+.ed textarea { min-height: 56px; }
+.ed .sugg { max-height: 62px; margin-top: 6px; }
+.lkrow { display: flex; gap: 8px; align-items: center; }
+.lkrow input { flex: 1; min-width: 0; }
+.lkbtn { padding: 0; width: 44px; height: 44px; flex: none; border-radius: 14px; }
 nav.tabs button.on { color: var(--text); background: var(--surface2); }
-.fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border: 0; background: var(--accent); color: var(--accent-text); border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 15; }
+.fab { position: fixed; right: 18px; bottom: calc(82px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border: 0; background: var(--accent); color: var(--accent-text); border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 15; }
 
 /* finestre, cassetto, dialoghi */
 #modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 50; height: 100dvh; }
@@ -326,7 +334,7 @@ const P = {
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
   rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   jar: '<path d="M8 3h8v3H8z"/><path d="M7 6h10c1.2 1.1 2 2.4 2 4.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8.5C5 8.4 5.800 7.100 7 6z"/><circle cx="9.500" cy="15.500" r="1.300"/><circle cx="14.500" cy="12.500" r="1.300"/><circle cx="14" cy="17" r=".9"/>',
-  podium: '<path d="M3 21h18"/><rect x="9" y="10" width="6" height="11"/><rect x="3" y="14" width="6" height="7"/><rect x="15" y="16" width="6" height="5"/><circle cx="12" cy="5.500" r="2.200"/>',
+  rosette: '<circle cx="12" cy="9" r="6"/><path d="M8.500 14l-2 7 5.500-3 5.500 3-2-7"/><path d="M12 6.500l.8 1.700 1.800.2-1.300 1.200.4 1.800-1.700-.9-1.700.9.4-1.800-1.300-1.200 1.800-.2z"/>',
   chart: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
@@ -344,7 +352,7 @@ const P = {
   out: '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
   db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  num: '<circle cx="12" cy="12" r="9"/><text x="12" y="16.4" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none">90</text>',
+  num: '<circle cx="12" cy="12" r="9"/><text x="12" y="12.6" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none" dominant-baseline="central">90</text>',
   inbox: '<path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6h-5a3 3 0 0 1-6 0z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
@@ -430,7 +438,7 @@ const state = {
   shown: 150,
   col: null, cq: '', ckind: 'all', itq: '', ittag: '', reorder: false, editItem: null, todoKind: 'film', adm: 'elements',
   lv: lsGet('listsView', 'rows'),
-  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
+  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, so: { log: false, lists: false, items: false }, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
   stat: { kind: 'film', year: 'all' },
   gen: { sub: 'play', els: null, remaining: [], q: '', cat: 'all' },
   theme: null,
@@ -440,7 +448,7 @@ const isOwner = () => !!state.user;
 
 /* ---------- accesso e dati ---------- */
 async function boot() {
-  $('#tabs').innerHTML = [['log', 'jar', 'Raccoglitore'], ['lists', 'podium', 'Liste'], ['gen', 'num', 'Panariel']].map(([t, i, l]) =>
+  $('#tabs').innerHTML = [['log', 'jar', 'Raccoglitore'], ['lists', 'rosette', 'Liste'], ['gen', 'num', 'Panariel']].map(([t, i, l]) =>
     '<button data-a="tab" data-t="' + t + '" aria-label="' + l + '">' + I(i, 24) + '<span>' + l + '</span></button>').join('');
   $('#fab').innerHTML = I('plus', 26);
   const { data } = await sb.auth.getSession();
@@ -582,7 +590,7 @@ async function olSearch(q) {
 }
 let lkResults = [];
 function lookupBlock(kindGetter) {
-  return '<button type="button" class="btn block" data-a="lookup" style="margin-top:6px">🔍 Cerca informazioni online</button><div id="lkres"></div>';
+  return '<button type="button" class="btn lkbtn" data-a="lookup" aria-label="Cerca informazioni online" title="Cerca informazioni online">' + I('search', 20) + '</button>';
 }
 async function runLookup(kind, title, mode) {
   const box = $('#lkres'); if (!title.trim()) { box.innerHTML = '<p class="muted small">Scrivi prima il titolo.</p>'; return; }
@@ -611,7 +619,7 @@ function filteredLog() {
       const has = (t) => e.tags.includes(t);
       if (f.tagMode === 'all' ? !f.tags.every(has) : !f.tags.some(has)) return false;
     }
-    return terms.every((t) => e._s.includes(t));
+    return terms.every((t) => (' ' + e._s).includes(' ' + t));
   });
   const s = state.o.sort;
   const byDate = (a, b) => {
@@ -641,20 +649,34 @@ function subOf(e) {
   const op = openersOf(e), who = e.kind === 'concert' ? (op.length ? 'con ' + op.join(', ') : '') : e.creator;
   return [who, e.year, e.kind !== 'film' ? KIND[e.kind] : '', e.platform, e.place].filter(Boolean).join(' · ');
 }
+function hitLine(e) {
+  const terms = fold(state.f.q).split(/\s+/).filter(Boolean); if (!terms.length) return '';
+  const has = (txt, t) => (' ' + fold(txt)).includes(' ' + t);
+  const main = [e.title, e.creator, e.year, e.tags.join(' ')].filter((x) => x != null).join(' ');
+  const rest = terms.filter((t) => !has(main, t)); if (!rest.length) return '';
+  const fields = [['Note', e.notes], ['Luogo', e.place], ['Piattaforma', e.platform], ['Paese', e.extra.country], ['Aperture', openersOf(e).join(', ')], ['Festival', e.extra.festival], ['Tipologia', KIND[e.kind]], ['Data', e.entry_date]];
+  const out = [];
+  rest.forEach((t) => {
+    const f = fields.find(([, v]) => v && has(v, t)); if (!f) return;
+    let txt = String(f[1]);
+    if (f[0] === 'Note') { const k = fold(txt).indexOf(t); const a = Math.max(0, k - 18); txt = (a ? '…' : '') + txt.slice(a, a + 60) + (txt.length > a + 60 ? '…' : ''); }
+    if (!out.some((o) => o[0] === f[0])) out.push([f[0], txt]);
+  });
+  return out.length ? '<div class="hit">' + out.map(([k, v]) => '<b>' + k + ':</b> ' + esc(v)).join(' · ') + '</div>' : '';
+}
 function rowHtml(e) {
   if (state.o.density === 'cmp') {
     return '<div class="row cmp" data-a="view-entry" data-id="' + e.id + '"><div class="t">' + esc(e.title) + '</div><div class="s">' +
-      esc([e.kind === 'concert' ? '' : e.creator, e.year].filter(Boolean).join(' · ')) + '</div></div>';
+      esc([e.kind === 'concert' ? '' : e.creator, e.year].filter(Boolean).join(' · ')) + '</div>' + hitLine(e) + '</div>';
   }
   const dt = e.entry_date ? '<b>' + esc(e.entry_date.slice(8, 10) + '/' + e.entry_date.slice(5, 7)) + '</b>' + esc(e.entry_date.slice(0, 4)) : '<b>—</b>';
   const pills = e.tags.slice(0, 6).map(pill).join('') + (e.tags.length > 6 ? '<span class="pill" style="--h:0">+' + (e.tags.length - 6) + '</span>' : '');
   return '<div class="row" data-a="view-entry" data-id="' + e.id + '"><div class="d">' + dt + '</div><div><div class="t">' + esc(e.title) + '</div>' +
-    (subOf(e) ? '<div class="s">' + esc(subOf(e)) + '</div>' : '') + (pills ? '<div class="tg">' + pills + '</div>' : '') + '</div></div>';
+    (subOf(e) ? '<div class="s">' + esc(subOf(e)) + '</div>' : '') + (pills ? '<div class="tg">' + pills + '</div>' : '') + hitLine(e) + '</div></div>';
 }
 function renderLogControls() {
   const f = state.f;
-  return '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="q" placeholder="Cerca titolo, autore, luogo, label…" value="' + esc(f.q) + '" autocomplete="off"></div>' +
-    '<button class="ib" data-a="opts" aria-label="Opzioni">' + I('sliders', 22) + '</button></div>' +
+  return (state.so.log ? '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="q" placeholder="Cerca titolo, autore, luogo, label…" value="' + esc(f.q) + '" autocomplete="off"></div></div>' : '') +
     '<div class="kbar">' + KIND_CHIPS.map(([k, l]) => '<button class="kbtn' + (f.kind === k ? ' on' : '') + '" data-a="kind" data-k="' + k + '" aria-label="' + l + '" title="' + l + '">' + I(KIND_IC[k], 20) + '</button>').join('') + '</div>' +
     '<div class="chips"><button class="chip' + (f.tags.length ? ' on' : '') + '" data-a="tags-open">' + I('tag', 15) + 'Label' + (f.tags.length ? ' · ' + f.tags.length : '') + '</button>' +
     f.tags.map((t, i) => '<button class="pill" style="--h:' + colorOf(t) + '" data-a="tag-rm" data-i="' + i + '">' + esc(t) + ' ' + I('x', 12) + '</button>').join('') +
@@ -686,7 +708,7 @@ function renderLog() {
   if (state.logSub === 'stats') return renderStats();
   if (state.logSub === 'todo') return renderTodo();
   if (state.logSub === 'manage') return renderManage();
-  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
+  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib' + (state.so.log || state.f.q ? ' on' : '') + '" data-a="tsearch" data-k="log" aria-label="Cerca">' + I('search', 24) + '</button><button class="ib" data-a="opts" aria-label="Opzioni">' + I('sliders', 24) + '</button><button class="ib" data-a="dens-toggle" aria-label="Vista estesa o compatta">' + I(state.o.density === 'cmp' ? 'list' : 'rows', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
   renderLogResults();
 }
 
@@ -834,11 +856,12 @@ async function mSaveMerge() {
 }
 
 /* ---------- Da completare (voci senza label) ---------- */
-const todoList = () => state.log.filter((e) => !e.tags.length).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
+const TODO_SINCE = '2026-12-05';
+const todoList = () => state.log.filter((e) => !e.tags.length && (e.created_at || '').slice(0, 10) >= TODO_SINCE).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
 function renderTodo() {
   const k = state.todoKind || 'film';
   $('#view').innerHTML = pageHead('Da completare', '<button class="ib" data-a="todo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
-    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui.</p>' +
+    '<p class="hint" style="margin:6px 0 10px">Annota il titolo al volo, poi completa le label qui. Mostro le voci aggiunte dal 5 dicembre 2026.</p>' +
     '<div class="kbar">' + [['film', 'film'], ['book', 'book'], ['series', 'tv'], ['concert', 'music']].map(([kk, i]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="todo-kind" data-k="' + kk + '" aria-label="' + KIND[kk] + '">' + I(i, 20) + '</button>').join('') + '</div>' +
     '<input type="text" id="todo-in" placeholder="Titolo e premi Invio" autocomplete="off"><div id="todo-res"></div>';
   renderTodoList();
@@ -910,18 +933,18 @@ function openEntry(id) {
   };
   const dl = (id2, arr) => '<datalist id="' + id2 + '">' + arr.map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>';
   openModal(sheetHead(e ? 'Modifica' : 'Nuovo elemento') +
-    '<label class="f">Tipologia</label>' + selHtml('ed-kind', Object.entries(KIND), d.kind, { cb: syncEd }) +
-    '<label class="f" id="lb-title">Titolo</label><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() +
+    '<div class="ed"><div class="two"><div><label class="f">Tipologia</label>' + selHtml('ed-kind', Object.entries(KIND), d.kind, { cb: syncEd }) + '</div>' +
+    '<div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div></div>' +
+    '<label class="f" id="lb-title">Titolo</label><div class="lkrow"><input type="text" id="ed-title" value="' + esc(d.title) + '" autocomplete="off">' + lookupBlock() + '</div><div id="lkres"></div>' +
     '<div class="two"><div><label class="f" id="lb-creator">Regista / autore</label><input type="text" id="ed-creator" value="' + esc(d.creator) + '" list="dl-creator"></div>' +
     '<div><label class="f">Anno</label><input type="number" id="ed-year" value="' + esc(d.year) + '"></div></div>' +
-    '<div class="two" id="row-dp"><div><label class="f">Data</label><input type="date" id="ed-date" value="' + esc(d.entry_date || '') + '"></div>' +
+    '<div class="two" id="row-dp"><div><label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place"></div>' +
     '<div id="x-platform"><label class="f">Piattaforma</label><input type="text" id="ed-platform" value="' + esc(d.platform || '') + '" list="dl-platform"></div></div>' +
-    '<label class="f">Luogo</label><input type="text" id="ed-place" value="' + esc(d.place || '') + '" list="dl-place">' +
     '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
     '<div id="x-concert"><label class="f">Aperture (una o più)</label>' + tagEditorHtml('ed-open', 'Scrivi un artista e premi Invio') +
     '<label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div>' +
     '<label class="f">Label</label>' + tagEditorHtml('ed-tags') +
-    '<label class="f">Note</label><textarea id="ed-notes">' + esc(d.notes || '') + '</textarea>' +
+    '<label class="f">Note</label><textarea id="ed-notes" rows="2">' + esc(d.notes || '') + '</textarea></div>' +
     dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
     '<div class="actions">' + (e ? '<button class="btn danger" data-a="del-entry" data-id="' + e.id + '">Elimina</button>' : '') +
     '<button class="btn primary" data-a="save-entry" data-id="' + (e ? e.id : '') + '">Salva</button></div>', modalOpen());
@@ -951,12 +974,13 @@ async function saveEntry(id) {
   if (id) state.log[state.log.findIndex((x) => x.id === +id)] = data; else state.log.push(data);
   closeModal(); toast('Salvato'); refreshLog();
   if (id && modalOpen()) viewEntry(id, true);
+  if (state.logSub === 'stats') { const sc = document.scrollingElement.scrollTop; renderStats(); document.scrollingElement.scrollTop = sc; }
 }
 async function deleteEntry(id) {
   if (!(await ask({ title: 'Eliminare?', text: 'L\'elemento verrà eliminato definitivamente.', ok: 'Elimina', danger: true }))) return;
   const { error } = await sb.from('log_entries').delete().eq('id', +id);
   if (error) { toast('Eliminazione non riuscita: ' + error.message, true); return; }
-  state.log = state.log.filter((x) => x.id !== +id); closeModalAll(); toast('Eliminato'); refreshLog();
+  state.log = state.log.filter((x) => x.id !== +id); const cb = state.curBar; closeModalAll(); toast('Eliminato'); refreshLog(); if (state.logSub === 'stats') { renderStats(); if (cb) setTimeout(() => reopenBar(cb), 0); }
 }
 
 /* ---------- Liste e classifiche ---------- */
@@ -982,8 +1006,8 @@ function colsHtml() {
 }
 function renderLists() {
   if (state.col) return renderCollection();
-  $('#view').innerHTML = pageHead('Liste') +
-    '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="cq" placeholder="Cerca liste e classifiche…" value="' + esc(state.cq) + '" autocomplete="off"></div></div>' +
+  $('#view').innerHTML = pageHead('Liste', '', '<button class="ib' + (state.so.lists || state.cq ? ' on' : '') + '" data-a="tsearch" data-k="lists" aria-label="Cerca">' + I('search', 24) + '</button>') +
+    (state.so.lists ? '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="cq" placeholder="Cerca liste e classifiche…" value="' + esc(state.cq) + '" autocomplete="off"></div></div>' : '') +
     '<div class="chips" style="justify-content:space-between"><div class="seg">' + [['all', 'all'], ['list', 'checks'], ['ranking', 'trophy']].map(([k, i]) => '<button data-a="ckind" data-k="' + k + '" aria-label="' + k + '" class="' + (state.ckind === k ? 'on' : '') + '">' + I(i, 18) + '</button>').join('') + '</div>' +
     '<div class="seg">' + [['rows', 'rows'], ['tiles', 'all']].map(([k, i]) => '<button data-a="lview" data-v="' + k + '" aria-label="' + k + '" class="' + (state.lv === k ? 'on' : '') + '">' + I(i, 18) + '</button>').join('') + '</div></div>' +
     '<div id="cres">' + colsHtml() + '</div>';
@@ -992,6 +1016,7 @@ function renderCollection() {
   const c = state.cols.find((x) => x.id === state.col);
   if (!c) { state.col = null; return renderLists(); }
   $('#view').innerHTML = '<div class="head"><button class="ib" data-a="back" aria-label="Indietro">' + I('back', 24) + '</button><h2>' + esc(c.name) + '</h2>' +
+    '<button class="ib' + (state.so.items || state.itq ? ' on' : '') + '" data-a="tsearch" data-k="items" aria-label="Cerca">' + I('search', 22) + '</button>' +
     '<button class="ib' + (state.reorder ? ' on' : '') + '" data-a="reorder" aria-label="Riordina">' + I('grip', 22) + '</button>' +
     '<button class="ib" data-a="col-menu" aria-label="Menu">' + I('dots', 22) + '</button></div>' +
     '<div id="ctl2"></div><input type="text" class="quick" id="quick" placeholder="Aggiungi una voce e premi Invio" autocomplete="off"><div id="ires"></div>';
@@ -999,7 +1024,7 @@ function renderCollection() {
 }
 function renderColControls(c) {
   const tags = allTags(colItems(c.id)).map((t) => t[0]);
-  $('#ctl2').innerHTML = '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="itq" placeholder="Filtra voci…" value="' + esc(state.itq) + '" autocomplete="off"></div></div>' +
+  $('#ctl2').innerHTML = (state.so.items ? '<div class="bar"><div class="sbox">' + I('search', 18) + '<input type="search" id="itq" placeholder="Filtra voci…" value="' + esc(state.itq) + '" autocomplete="off"></div></div>' : '') +
     '';
 }
 function renderColItems(c) {
@@ -1146,8 +1171,13 @@ function colsOld(title, pairs) {
 }
 function openBar(ci, bi) {
   const ch = charts[ci], r = ch && ch.rows[bi]; if (!r) return;
-  const items = r[2].slice().sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || ''));
-  openModal(sheetHead(String(r[0])) + '<p class="muted small" style="margin:0 0 8px">' + esc(ch.title) + ' · ' + items.length + (items.length === 1 ? ' elemento' : ' elementi') + '</p>' + items.map(rowHtml).join(''));
+  state.curBar = { title: ch.title, label: String(r[0]) };
+  const items = r[2].filter((e) => state.log.includes(e)).sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || '') || b.id - a.id);
+  openModal(sheetHead(String(r[0])) + '<p class="muted small" style="margin:0 0 8px">' + esc(ch.title) + ' · ' + items.length + (items.length === 1 ? ' elemento' : ' elementi') + ' · dal più recente</p>' + items.map(rowHtml).join(''));
+}
+function reopenBar(cb) {
+  for (let ci = 0; ci < charts.length; ci++) { const bi = charts[ci].rows.findIndex((x) => charts[ci].title === cb.title && String(x[0]) === cb.label); if (bi >= 0) { openBar(ci, bi); return; } }
+  state.curBar = null;
 }
 function renderStats() {
   charts = [];
@@ -1572,6 +1602,12 @@ const actions = {
   },
   kind: (el) => { state.f.kind = el.dataset.k; refreshLog(); },
   more: () => { state.shown += 150; renderLogResults(); },
+  tsearch: (el) => {
+    const k = el.dataset.k, on = !state.so[k]; state.so[k] = on;
+    if (!on) { if (k === 'log') state.f.q = ''; else if (k === 'lists') state.cq = ''; else state.itq = ''; }
+    render();
+    const inp = $(k === 'log' ? '#q' : k === 'lists' ? '#cq' : '#itq'); if (on && inp) inp.focus();
+  },
   opts: () => openOpts(),
   dens: (el) => { state.o.density = el.dataset.v; lsSet('logOpts', state.o); document.querySelectorAll('#o-dens button').forEach((b) => b.classList.toggle('on', b.dataset.v === el.dataset.v)); renderLogResults(); },
   'stats-open': () => { state.logSub = 'stats'; render(); },
