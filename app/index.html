@@ -199,7 +199,14 @@ div.hit, .hit { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-he
 .ed label.f { margin: 10px 0 4px; }
 .ed textarea { min-height: 56px; }
 .ed .sugg { max-height: 190px; margin-top: 6px; }
-.row.tdr, .tdr { display: flex; align-items: center; gap: 10px; }
+.row.tdr, .lbrow { display: flex; align-items: center; justify-content: space-between; }
+.ib.sm { width: 34px; height: 34px; }
+#lbp { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 60; height: 100dvh; }
+#lbp .sheet { height: 86dvh; }
+#lbp .sbox input { padding-left: 42px; }
+.pill.picked { box-shadow: 0 0 0 2px var(--text); }
+@media (min-width: 700px) { #lbp { align-items: center; } #lbp .sheet { height: 80dvh; } }
+.tdr { display: flex; align-items: center; gap: 10px; }
 .mth { width: 36px; height: 52px; object-fit: cover; border-radius: 6px; flex: none; background: var(--surface2); }
 .acm { position: fixed; z-index: 400; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.14); overflow: hidden; padding: 4px; }
 .aci { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text); padding: 10px 12px; border-radius: 10px; }
@@ -271,8 +278,8 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom)); background: var(--accent); color: var(--accent-text); padding: 11px 18px; border-radius: 99px; z-index: 80; max-width: 90%; display: none; font-size: 12.5px; }
 @media (min-width: 900px) {
   main { max-width: 1040px; padding-bottom: 60px; }
-  nav.tabs { bottom: auto; top: 50%; left: 24px; transform: translateY(-50%); flex-direction: column; border-radius: 32px; padding: 8px; gap: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
-  nav.tabs button { width: 92px; height: 66px; }
+  nav.tabs { bottom: auto; top: 50%; left: 24px; transform: translateY(-50%); flex-direction: column; border-radius: 24px; padding: 8px; gap: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+  nav.tabs button { width: 92px; height: 66px; border-radius: 14px; }
   .fab { right: 32px; bottom: 32px; }
   #toast { bottom: 32px; }
 }
@@ -374,6 +381,7 @@ const P = {
   num: '<circle cx="12" cy="12" r="9"/><text x="12" y="12.6" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="currentColor" stroke="none" dominant-baseline="central">90</text>',
   check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4.500h11l-2.500 3.500 2.500 3.500H5"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   note: '<path d="M5 4h14v10.500L13.500 20H5z"/><path d="M13.500 20v-5.500H19"/><path d="M8.500 9h7M8.500 12.500h4"/>',
   trash: '<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.9 13h9.200l.9-13M10 11v5.500M14 11v5.500"/>',
   bm: '<path d="M6.500 3.500h11v17.500l-5.500-4-5.500 4z"/><path d="M12 8v5M9.500 10.500h5"/>',
@@ -565,7 +573,7 @@ function tagEditorInit(id, tags, all) {
     });
     inp.value = ''; drawChips(); drawSugg();
   };
-  root._flush = flush; drawChips(); drawSugg();
+  root._flush = flush; root._redraw = () => { drawChips(); drawSugg(); }; drawChips(); drawSugg();
   root.addEventListener('click', (e) => {
     const r = e.target.closest('[data-rm]'), a = e.target.closest('[data-add]');
     if (r) { root._tags.splice(+r.dataset.rm, 1); drawChips(); drawSugg(); }
@@ -575,6 +583,38 @@ function tagEditorInit(id, tags, all) {
   inp.addEventListener('input', () => { if (inp.value.includes(',')) { const parts = inp.value.split(','); const rest = parts.pop(); inp.value = parts.join(','); flush(); inp.value = rest; } drawSugg(); });
 }
 const tagEditorValue = (id) => { const r = $('#' + id); if (!r) return []; r._flush(); return r._tags.slice(); };
+
+/* ---------- selettore di label a schermo più grande (sopra il popup) ---------- */
+function openLabelPicker() {
+  const root = $('#ed-tags'); if (!root || $('#lbp')) return;
+  const names = allTags().map((t) => t[0]);
+  const ov = document.createElement('div'); ov.id = 'lbp';
+  ov.innerHTML = '<div class="sheet"><div class="sh"><h3>Label</h3><div class="shr"><button class="x" data-lbp="done" aria-label="Fatto">' + I('check', 24) + '</button></div></div>' +
+    '<div class="bar" style="position:static"><div class="sbox">' + I('search', 18) + '<input type="text" id="lbp-in" placeholder="Cerca o scrivi una nuova label" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>' +
+    '<div id="lbp-sel"></div><div id="lbp-list"></div></div>';
+  document.body.appendChild(ov);
+  const ovo = { hide: () => ov.remove() }; ovPush(ovo);
+  const inp = ov.querySelector('#lbp-in');
+  const pillB = (t, sel) => '<button type="button" class="pill' + (sel ? ' picked' : '') + '" style="--h:' + colorOf(t) + '" data-t="' + esc(t) + '">' + esc(t) + '</button>';
+  const draw = () => {
+    const q = fold(inp.value.trim()), tags = root._tags;
+    ov.querySelector('#lbp-sel').innerHTML = tags.length ? '<div class="count">Selezionate (' + tags.length + ')</div><div class="chips" style="margin-bottom:12px">' + tags.map((t) => pillB(t, true)).join('') + '</div>' : '';
+    const list = names.filter((t) => !tags.includes(t) && (!q || fold(t).includes(q)));
+    const exact = names.some((t) => fold(t) === q) || tags.some((t) => fold(t) === q);
+    ov.querySelector('#lbp-list').innerHTML = '<div class="count">Tutte le label</div><div class="chips">' + list.map((t) => pillB(t, false)).join('') + '</div>' +
+      (inp.value.trim() && !exact ? '<button type="button" class="btn block" style="margin-top:12px" data-new="1">Crea «' + esc(inp.value.trim()) + '»</button>' : '');
+  };
+  const toggle = (t) => { const i = root._tags.indexOf(t); if (i >= 0) root._tags.splice(i, 1); else root._tags.push(t); root._redraw(); draw(); };
+  const addTyped = () => { const v = inp.value.trim(); if (!v) return; const ex = names.find((a) => fold(a) === fold(v)) || v; if (!root._tags.includes(ex)) root._tags.push(ex); inp.value = ''; root._redraw(); draw(); };
+  ov.addEventListener('click', (e) => {
+    if (e.target === ov || e.target.closest('[data-lbp]')) { ovClose(ovo); return; }
+    const b = e.target.closest('[data-t]'); if (b) { toggle(b.dataset.t); return; }
+    if (e.target.closest('[data-new]')) addTyped();
+  });
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
+  draw();
+}
 
 /* ---------- ricerca informazioni (TMDB, Open Library) ---------- */
 async function tmdbSearch(q) {
@@ -1174,7 +1214,7 @@ function openEntry(id, pre) {
     '<div id="x-film"><label class="f">Paese del regista</label><input type="text" id="ed-country" value="' + esc(d.extra.country || '') + '" list="dl-country"></div>' +
     '<div id="x-concert"><label class="f">Aperture (una o più)</label>' + tagEditorHtml('ed-open', 'Scrivi un artista e premi Invio') +
     '<label class="f">Festival</label><input type="text" id="ed-festival" value="' + esc(d.extra.festival || '') + '"></div>' +
-    '<label class="f">Label</label>' + tagEditorHtml('ed-tags') +
+    '<div class="lbrow"><label class="f">Label</label><button type="button" class="ib sm" data-a="lbl-expand" aria-label="Ingrandisci le label" title="Ingrandisci le label">' + I('expand', 18) + '</button></div>' + tagEditorHtml('ed-tags') +
     '<button type="button" class="chip' + (d.extra.todo ? ' on' : '') + '" id="ed-todo" data-a="ed-todo" style="margin-top:10px">' + I('flag', 15) + 'Da completare dopo</button></div>' +
     dl('dl-creator', distinct((x) => x.creator)) + dl('dl-platform', distinct((x) => x.platform)) + dl('dl-place', distinct((x) => x.place)) + dl('dl-country', distinct((x) => x.extra.country)) +
     '<div class="actions">' + (e ? '<button class="btn danger" data-a="del-entry" data-id="' + e.id + '">Elimina</button>' : '') +
@@ -1931,6 +1971,7 @@ const actions = {
   'posters-toggle': (el) => { const id = +el.dataset.id, o = state.ptr.off; if (o.has(id)) o.delete(id); else o.add(id); drawPosters(); },
   'posters-apply': () => postersApply(),
   'dr-posters': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'posters'; render(); },
+  'lbl-expand': () => openLabelPicker(),
   'memo-open': () => { state.logSub = 'memo'; render(); },
   'memo-close': () => { state.logSub = 'list'; render(); },
   'memo-kind': (el) => { state.memoKind = el.dataset.k; renderMemo(); },
