@@ -382,6 +382,7 @@ const P = {
   check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4.500h11l-2.500 3.500 2.500 3.500H5"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  sand: '<path d="M7 3h10M7 21h10"/><path d="M8 3v3.500c0 1.600 1.600 3.200 4 5.500 2.400-2.300 4-3.900 4-5.500V3"/><path d="M8 21v-3.500c0-1.600 1.600-3.200 4-5.500 2.400 2.300 4 3.900 4 5.500V21"/>',
   note: '<path d="M5 4h14v10.500L13.500 20H5z"/><path d="M13.500 20v-5.500H19"/><path d="M8.500 9h7M8.500 12.500h4"/>',
   trash: '<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.9 13h9.200l.9-13M10 11v5.500M14 11v5.500"/>',
   bm: '<path d="M6.500 3.500h11v17.500l-5.500-4-5.500 4z"/><path d="M12 8v5M9.500 10.500h5"/>',
@@ -470,7 +471,7 @@ const state = {
   shown: 150,
   col: null, cq: '', ckind: 'all', itq: '', ittag: '', reorder: false, editItem: null, todoKind: 'film', adm: 'elements',
   lv: lsGet('listsView', 'rows'),
-  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, memo: [], memoKind: 'all', memoGroup: 'none', ptr: { run: false, stop: false, props: [], off: new Set(), done: 0, total: 0, nomatch: 0 }, memoSrc: null, dopen: {}, so: { log: false, lists: false, items: false }, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
+  prefs: Object.assign({ posters: true }, lsGet('prefs', {})), colors: {}, memo: [], memoKind: 'all', memoGroup: (lsGet('memoOpts', {}).group || 'none'), memoSort: (lsGet('memoOpts', {}).sort || 'added'), ptr: { run: false, stop: false, props: [], off: new Set(), done: 0, total: 0, nomatch: 0 }, memoSrc: null, dopen: {}, so: { log: false, lists: false, items: false }, profile: null, manage: { tab: 'tags', q: '' }, lastBulk: null,
   stat: { kind: 'film', year: 'all' },
   gen: { sub: 'play', els: null, remaining: [], q: '', cat: 'all' },
   theme: null,
@@ -779,7 +780,7 @@ function renderLog() {
   if (state.logSub === 'manage') return renderManage();
   if (state.logSub === 'memo') return renderMemo();
   if (state.logSub === 'posters') return renderPosters();
-  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="memo-open" aria-label="Memo" title="Memo: da vedere e da leggere">' + I('note', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
+  $('#view').innerHTML = pageHead('Raccoglitore', '', '<button class="ib" data-a="memo-open" aria-label="Memo" title="Memo: da vedere e da leggere">' + I('sand', 24) + '</button><button class="ib" data-a="stats-open" aria-label="Statistiche">' + I('chart', 24) + '</button>') + '<div id="ctl">' + renderLogControls() + '</div><div id="res"></div>';
   renderLogResults();
 }
 
@@ -928,15 +929,20 @@ async function mSaveMerge() {
 
 /* ---------- Memo: film, serie e libri da vedere o leggere ---------- */
 const MEMO_KINDS = [['all', 'all', 'Tutti'], ['film', 'film', 'Film'], ['series', 'tv', 'Serie'], ['book', 'book', 'Libri']];
+const MEMO_SORTS = [['added', 'Inserimento (più recenti)'], ['added_asc', 'Inserimento (più vecchi)'], ['title', 'Titolo A-Z'], ['year', 'Anno opera (recenti)'], ['year_asc', 'Anno opera (vecchi)']];
+function openMemoOpts() {
+  const apply = () => { state.memoGroup = sv('mo-group'); state.memoSort = sv('mo-sort'); lsSet('memoOpts', { group: state.memoGroup, sort: state.memoSort }); renderMemoList(); };
+  openModal(sheetHead('Visualizzazione') + '<label class="f">Raggruppa per</label>' + selHtml('mo-group', MEMO_GROUPS, state.memoGroup, { cb: apply }) + '<label class="f">Ordina per</label>' + selHtml('mo-sort', MEMO_SORTS, state.memoSort, { cb: apply }) + '<div class="actions"><button class="btn primary" data-a="close">Fatto</button></div>');
+}
 const MEMO_GROUPS = [['none', 'Nessun raggruppamento'], ['kind', 'Tipologia'], ['added', 'Data di inserimento'], ['creator', 'Regista / autore'], ['year', 'Anno']];
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 function renderMemo() {
   const k = state.memoKind;
-  $('#view').innerHTML = pageHead('Memo', '<button class="ib" data-a="memo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>') +
+  $('#view').innerHTML = pageHead('Memo', '<button class="ib" data-a="memo-close" aria-label="Torna al Raccoglitore">' + I('back', 24) + '</button>', '<button class="ib" data-a="memo-opts" aria-label="Visualizzazione" title="Visualizzazione">' + I('sliders', 24) + '</button>') +
     '<div class="kbar">' + MEMO_KINDS.map(([kk, i, lab]) => '<button class="kbtn' + (k === kk ? ' on' : '') + '" data-a="memo-kind" data-k="' + kk + '" aria-label="' + lab + '">' + I(i, 20) + '</button>').join('') + '</div>' +
     '<input type="text" id="memo-in" placeholder="' + (k === 'book' ? 'Titolo del libro' : k === 'series' ? 'Titolo della serie' : k === 'film' ? 'Titolo del film' : 'Titolo (aggiungo come ' + (state.memoAddKind === 'series' ? 'serie' : state.memoAddKind === 'book' ? 'libro' : 'film') + ')') + ' e premi Invio" autocomplete="off">' +
     (k === 'all' ? '<div class="kbar" style="margin-top:6px">' + [['film', 'film', 'Film'], ['series', 'tv', 'Serie'], ['book', 'book', 'Libro']].map(([kk, i, lab]) => '<button type="button" class="chip' + ((state.memoAddKind || 'film') === kk ? ' on' : '') + '" data-a="memo-addkind" data-k="' + kk + '">' + I(i, 15) + lab + '</button>').join('') + '</div>' : '') +
-    '<div style="margin:10px 0 2px">' + selHtml('memo-group', MEMO_GROUPS, state.memoGroup, { cb: (v) => { state.memoGroup = v; renderMemoList(); }, title: 'Raggruppa per' }) + '</div><div id="memo-res"></div>';
+    '<div id="memo-res"></div>';
   renderMemoList();
 }
 function memoRow(m, showKind) {
@@ -951,7 +957,9 @@ function renderMemoList() {
   const head = '<div class="count">' + l.length + ' in lista</div>';
   if (!l.length) { el.innerHTML = head + '<p class="muted">Niente in lista.</p>'; return; }
   const byAdded = (a, b) => (b.created_at || '').localeCompare(a.created_at || '') || b.id - a.id;
-  if (g === 'none') { el.innerHTML = head + l.slice().sort(byAdded).map((m) => memoRow(m, all)).join(''); return; }
+  const s = state.memoSort, nz = (v, d) => (v == null || v === '' ? d : v);
+  const sorter = { added: byAdded, added_asc: (a, b) => -byAdded(a, b), title: (a, b) => a.title.localeCompare(b.title, 'it'), year: (a, b) => nz(b.year, -1) - nz(a.year, -1), year_asc: (a, b) => nz(a.year, 9999) - nz(b.year, 9999) }[s] || byAdded;
+  if (g === 'none') { el.innerHTML = head + l.slice().sort(sorter).map((m) => memoRow(m, all)).join(''); return; }
   const key = {
     kind: (m) => KIND[m.kind] || 'Altro',
     added: (m) => { const d = (m.created_at || '').slice(0, 7); return d ? MESI[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4) : 'Senza data'; },
@@ -959,7 +967,7 @@ function renderMemoList() {
     year: (m) => (m.year ? String(m.year) : 'Senza anno'),
   }[g];
   const groups = new Map();
-  l.slice().sort(g === 'added' ? byAdded : (a, b) => a.title.localeCompare(b.title, 'it')).forEach((m) => { const k = key(m); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
+  l.slice().sort(sorter).forEach((m) => { const k = key(m); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
   let keys = [...groups.keys()];
   const last = (k) => k.startsWith('Senza');
   if (g === 'kind') { const ord = ['Film', 'Serie', 'Libro']; keys.sort((a, b) => ord.indexOf(a) - ord.indexOf(b)); }
@@ -1972,6 +1980,7 @@ const actions = {
   'posters-apply': () => postersApply(),
   'dr-posters': () => { closeDrawer(); state.tab = 'log'; state.logSub = 'posters'; render(); },
   'lbl-expand': () => openLabelPicker(),
+  'memo-opts': () => openMemoOpts(),
   'memo-open': () => { state.logSub = 'memo'; render(); },
   'memo-close': () => { state.logSub = 'list'; render(); },
   'memo-kind': (el) => { state.memoKind = el.dataset.k; renderMemo(); },
