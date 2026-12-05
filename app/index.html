@@ -1041,36 +1041,54 @@ async function memoDone(id) {
 }
 
 /* ---------- Locandine e copertine per le voci già inserite ---------- */
-function posterCandidates(e) {
-  return e.kind === 'book' ? olSearch(e.title) : tmdbSearch(e.title);
+async function posterCandidates(e) {
+  if (e.kind !== 'book') return tmdbSearch(e.title);
+  const f = 'key,title,author_name,first_publish_year,cover_i', mk = (d) => ({ source: 'ol', title: d.title, creator: (d.author_name || [])[0] || '', year: d.first_publish_year || null, poster: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null, sub: (d.author_name || [])[0] || '' });
+  const get = async (qs) => { const r = await fetch('https://openlibrary.org/search.json?' + qs + '&limit=8&fields=' + f); if (!r.ok) throw new Error('OL ' + r.status); return ((await r.json()).docs || []).map(mk); };
+  let l = e.creator ? await get('title=' + encodeURIComponent(e.title) + '&author=' + encodeURIComponent(e.creator)) : [];
+  if (!l.some((x) => x.poster)) l = l.concat(await get('q=' + encodeURIComponent(e.title + (e.creator ? ' ' + e.creator : ''))));
+  return l;
 }
 function posterMatch(e, cands) {
-  const t = mFold(e.title);
+  const t = mFold(e.title), has = cands.filter((c) => c.poster);
+  if (!has.length) return null;
   if (e.kind === 'book') {
-    const au = mFold((e.creator || '').split(/[ ,]+/).pop() || '');
-    return cands.find((c) => c.poster && mFold(c.title) === t && (!au || mFold(c.creator || '').includes(au)));
+    const au = mFold((e.creator || '').split(/[ ,]+/).pop() || ''), authorOk = (c) => !au || mFold(c.creator || '').includes(au);
+    const sure = has.find((c) => mFold(c.title) === t && authorOk(c));
+    if (sure) return { c: sure, sure: true };
+    const guess = has.find(authorOk) || has[0];
+    return { c: guess, sure: false };
   }
-  const want = e.kind === 'series' ? 'tv' : 'movie';
+  const want = e.kind === 'series' ? 'tv' : 'movie', same = has.filter((c) => c.media === want);
   const okYear = (c) => !e.year || !c.year || Math.abs(c.year - e.year) <= 1;
-  return cands.find((c) => c.poster && c.media === want && mFold(c.title) === t && okYear(c))
-    || cands.find((c) => c.poster && c.media === want && e.year && c.year === e.year && (mFold(c.title).includes(t) || t.includes(mFold(c.title))) && t.length >= 5);
+  const sure = same.find((c) => mFold(c.title) === t && okYear(c))
+    || same.find((c) => e.year && c.year === e.year && t.length >= 5 && (mFold(c.title).includes(t) || t.includes(mFold(c.title))));
+  if (sure) return { c: sure, sure: true };
+  const pool = same.length ? same : has;
+  const best = pool.slice().sort((x, y) => Math.abs((x.year || 0) - (e.year || 0)) - Math.abs((y.year || 0) - (e.year || 0)))[0];
+  return { c: best, sure: false };
 }
 const posterTodo = () => { const tried = new Set(lsGet('posterTried', [])); return state.log.filter((e) => ['film', 'series', 'book'].includes(e.kind) && !e.extra.poster_url && !tried.has(e.id)); };
 function renderPosters() {
   const p = state.ptr, todo = posterTodo(), tried = lsGet('posterTried', []).length;
   $('#view').innerHTML = pageHead('Locandine', '<button class="ib" data-a="posters-close" aria-label="Indietro">' + I('back', 24) + '</button>') +
-    '<p class="hint" style="margin:6px 0 10px">Cerca su TMDB (film e serie) e Open Library (libri) le immagini mancanti. Si aggiunge solo l\'immagine: titolo, regista e date non cambiano. Propongo solo i risultati sicuri (stesso titolo e anno); tu controlli prima di applicare.</p>' +
-    '<p class="muted small" style="margin:0 0 10px">' + todo.length + ' voci senza immagine da cercare' + (tried ? ' · ' + tried + ' già cercate senza esito' : '') + '</p>' +
-    '<div class="actions" style="margin:0 0 10px">' + (p.run ? '<button class="btn" data-a="posters-stop">Ferma</button>' : '<button class="btn primary" data-a="posters-run"' + (todo.length ? '' : ' disabled') + '>Cerca le immagini</button>') + (tried && !p.run ? '<button class="btn" data-a="posters-reset">Riprova le non trovate</button>' : '') + '</div>' +
+    '<p class="hint" style="margin:6px 0 10px">Cerca su TMDB (film e serie) e Open Library (libri) le immagini mancanti. Si aggiunge solo l\'immagine: titolo, regista e date non cambiano. I risultati sicuri (stesso titolo e anno) sono già inclusi; gli altri li trovi sotto "Da verificare", con il titolo trovato accanto al tuo, e li includi tu se sono giusti.</p>' +
+    '<p class="muted small" style="margin:0 0 10px">' + todo.length + ' voci senza immagine da cercare' + (tried ? ' · ' + tried + ' già cercate' : '') + '</p>' +
+    '<div class="actions" style="margin:0 0 10px">' + (p.run ? '<button class="btn" data-a="posters-stop">Ferma</button>' : '<button class="btn primary" data-a="posters-run"' + (todo.length ? '' : ' disabled') + '>Cerca le immagini</button>') + (tried && !p.run ? '<button class="btn" data-a="posters-reset">Cerca di nuovo quelle già cercate</button>' : '') + '</div>' +
     '<div id="ptr-prog"></div><div id="ptr-res"></div>';
   drawPosters();
 }
 function drawPosters() {
   const p = state.ptr, pg = $('#ptr-prog'), rs = $('#ptr-res'); if (!pg || !rs) return;
-  pg.innerHTML = p.total ? '<p class="muted small">' + (p.run ? 'Cerco… ' : 'Finito. ') + p.done + ' di ' + p.total + ' · ' + p.props.length + ' trovate con sicurezza · ' + p.nomatch + ' senza corrispondenza sicura</p>' : '';
-  const sel = p.props.filter((x) => !p.off.has(x.e.id));
-  rs.innerHTML = (p.props.length && !p.run ? '<button class="btn primary block" data-a="posters-apply" style="margin-bottom:10px">Applica ' + sel.length + ' immagini</button>' : '') +
-    p.props.map((x) => '<div class="row cmp tdr" style="' + (p.off.has(x.e.id) ? 'opacity:.4' : '') + '" data-a="posters-toggle" data-id="' + x.e.id + '"><img class="mth" src="' + esc(safeUrl(x.c.poster)) + '" alt=""><div style="flex:1;min-width:0"><div class="t">' + esc(x.e.title) + '</div><div class="s">' + esc([KIND[x.e.kind], x.e.creator, x.e.year].filter(Boolean).join(' · ')) + '</div></div><span class="muted small">' + (p.off.has(x.e.id) ? 'escluso' : 'tocca per escludere') + '</span></div>').join('');
+  const sure = p.props.filter((x) => x.sure), rev = p.props.filter((x) => !x.sure);
+  pg.innerHTML = p.total ? '<p class="muted small">' + (p.run ? 'Cerco… ' : 'Finito. ') + p.done + ' di ' + p.total + ' · ' + sure.length + ' sicure · ' + rev.length + ' da verificare · ' + p.nomatch + ' senza nessuna immagine trovata</p>' : '';
+  const nSel = p.props.filter((x) => !p.off.has(x.e.id)).length;
+  const row = (x) => '<div class="row cmp tdr" style="align-items:flex-start;' + (p.off.has(x.e.id) ? 'opacity:.45' : '') + '" data-a="posters-toggle" data-id="' + x.e.id + '"><img class="mth" src="' + esc(safeUrl(x.c.poster)) + '" alt=""><div style="flex:1;min-width:0"><div class="t">' + esc(x.e.title) + '</div><div class="s">' + esc([KIND[x.e.kind], x.e.creator, x.e.year].filter(Boolean).join(' · ')) + '</div>' +
+    (x.sure ? '' : '<div class="hit">Trovato: <b>' + esc(x.c.title) + '</b>' + esc([x.c.creator || x.c.sub, x.c.year].filter(Boolean).length ? ' · ' + [x.c.creator || x.c.sub, x.c.year].filter(Boolean).join(' · ') : '') + '</div>') + '</div>' +
+    '<span class="muted small" style="white-space:nowrap">' + (p.off.has(x.e.id) ? 'escluso' : 'incluso') + '</span></div>';
+  rs.innerHTML = (p.props.length && !p.run ? '<button class="btn primary block" data-a="posters-apply" style="margin-bottom:10px"' + (nSel ? '' : ' disabled') + '>Applica ' + nSel + ' immagini</button>' : '') +
+    (sure.length ? '<div class="count">Sicure (' + sure.length + ') · tocca per escludere</div>' + sure.map(row).join('') : '') +
+    (rev.length ? '<div class="count" style="margin-top:14px">Da verificare (' + rev.length + ') · tocca per includere quelle giuste</div>' + rev.map(row).join('') : '');
 }
 async function postersRun() {
   const p = state.ptr; if (p.run) return;
@@ -1082,7 +1100,7 @@ async function postersRun() {
   const worker = async () => {
     while (!p.stop) {
       const e = todo[idx++]; if (!e) return;
-      try { const c = posterMatch(e, await posterCandidates(e)); if (c) p.props.push({ e, c }); else { p.nomatch++; tried.add(e.id); } } catch (err) { /* rete o chiave: resta da riprovare */ }
+      try { const m = posterMatch(e, await posterCandidates(e)); if (m) { p.props.push({ e, c: m.c, sure: m.sure }); if (!m.sure) p.off.add(e.id); tried.add(e.id); } else { p.nomatch++; tried.add(e.id); } } catch (err) { /* rete o chiave: resta da riprovare */ }
       p.done++; if (p.done % 5 === 0 || p.done === p.total) drawPosters();
     }
   };
