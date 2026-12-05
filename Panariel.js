@@ -8,8 +8,8 @@
   // da un array scritto a mano. Per aggiungere/rimuovere elementi
   // usa admin.html — questo file non va più toccato per quello.
   // ============================================================
-  const SUPABASE_URL = 'https://mpujqzupeismhxyqqpms.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_XEhXjrrKvn-jpczuTH2dVA_3ciYT5cB';
+  const SUPABASE_URL = 'https://sail.fabspacelab.com';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkyODI4NDEwLCJleHAiOjE5NTA1MDg0MTB9.aZ3sGxa2v3-r4vfr4ZJWSA7NaUuoXuTCmpOHYgbj8bY';
 
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     db: { schema: 'panariel' },
