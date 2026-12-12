@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Panariel</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" id="themeColor" content="#ffffff">
@@ -225,8 +225,8 @@ div.hit, .hit { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-he
 .ed .sugg { max-height: 190px; margin-top: 6px; }
 .row.tdr, .lbrow { display: flex; align-items: center; justify-content: space-between; }
 .ib.sm { width: 34px; height: 34px; }
-#lbp { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 60; height: 100dvh; }
-#lbp .sheet { height: 86dvh; }
+#lbp { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 60; height: var(--vvh, 100dvh); }
+#lbp .sheet { height: min(86dvh, calc(var(--vvh, 100dvh) - 12px)); }
 #lbp .sbox input { padding-left: 42px; }
 .pill.picked { box-shadow: 0 0 0 2px var(--text); }
 @media (min-width: 700px) { #lbp { align-items: center; } #lbp .sheet { height: 80dvh; } }
@@ -242,9 +242,9 @@ nav.tabs button.on { color: var(--text); background: var(--surface2); }
 .fab { position: fixed; right: 18px; bottom: calc(82px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border: 0; background: var(--accent); color: var(--accent-text); border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 15; }
 
 /* finestre, cassetto, dialoghi */
-#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 50; height: 100dvh; }
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 50; height: var(--vvh, 100dvh); }
 #modal.open { display: flex; }
-.sheet { background: var(--bg); width: min(640px, 100%); max-height: 92dvh; overflow-y: auto; overflow-x: hidden; border-radius: 24px 24px 0 0; padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
+.sheet { background: var(--bg); width: min(640px, 100%); max-height: min(92dvh, calc(var(--vvh, 100dvh) - 8px)); overflow-y: auto; overflow-x: hidden; border-radius: 24px 24px 0 0; padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
 @media (min-width: 700px) { #modal { align-items: center; } .sheet { border-radius: 24px; } }
 .sh { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
 .sh h3 { margin: 0; font-family: var(--hand); font-weight: 700; font-size: 38px; line-height: 1; flex: 1; }
@@ -289,7 +289,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .dr .tx small { display: block; color: var(--muted); font-size: 11.5px; }
 .dr .ch { color: var(--muted); }
 .dgroup { padding: 14px 18px 4px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-#dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 70; padding: 20px; height: 100dvh; }
+#dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 70; padding: 20px; height: var(--vvh, 100dvh); }
 #dlg.open { display: flex; }
 .dlgbox, .pick { background: var(--bg); border-radius: 22px; width: min(380px, 100%); padding: 20px; max-height: 80dvh; overflow-y: auto; }
 .dlgbox h4 { margin: 0 0 6px; font-family: var(--hand); font-size: 34px; line-height: 1; }
@@ -442,7 +442,7 @@ function openModal(html, stack) {
   const m = $('#modal'), body = '<div class="sheet">' + html + '</div>';
   if (!modalOpen()) {
     m.innerHTML = body; m.classList.add('open');
-    modalBase = { hide: () => { m.classList.remove('open'); m.innerHTML = ''; modalStack = []; } }; ovPush(modalBase);
+    modalBase = { hide: () => { hideKb(); m.classList.remove('open'); m.innerHTML = ''; modalStack = []; } }; ovPush(modalBase);
   } else if (stack) {
     modalStack.push(m.innerHTML); m.innerHTML = body;
     ovPush({ lvl: true, hide: () => { m.innerHTML = modalStack.pop() || ''; } });
@@ -1216,8 +1216,21 @@ function acShow(inp) {
   const below = window.innerHeight - rc.bottom;
   if (below < 230 && rc.top > below) { acEl.style.top = 'auto'; acEl.style.bottom = (window.innerHeight - rc.top + 4) + 'px'; } else { acEl.style.bottom = 'auto'; acEl.style.top = (rc.bottom + 4) + 'px'; }
 }
+/* tastiera: si chiude a fine inserimento e il campo resta visibile mentre si digita */
+function hideKb() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur(); }
+const touchUi = () => matchMedia('(pointer: coarse)').matches;
+const showField = (t, ms) => { if (touchUi() && t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.closest('.sheet, #dlg')) setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, ms); };
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const fit = () => {
+    const kb = window.innerHeight - vv.height > 120;
+    if (kb) document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px'); else document.documentElement.style.removeProperty('--vvh');
+    if (kb) showField(document.activeElement, 120);
+  };
+  vv.addEventListener('resize', fit);
+})();
 document.addEventListener('focusin', (e) => {
-  const t = e.target;
+  const t = e.target; showField(t, 350);
   if (t.tagName === 'INPUT' && t.hasAttribute('list')) { t.dataset.ac = t.getAttribute('list'); t.removeAttribute('list'); }
   if (t.dataset && t.dataset.ac) acShow(t); else acClose();
 });
@@ -1666,11 +1679,13 @@ function elementHtml(el) {
 }
 async function genNext() {
   const g = state.gen; await loadElements();
-  if (!g.els.length) { $('#genout').innerHTML = '<p class="muted">Il tuo Panariel è ancora vuoto: aggiungi il primo elemento con il +.</p>'; return; }
+  const pool = g.els.filter((e) => !e.todo);
+  if (!pool.length) { $('#genout').innerHTML = '<p class="muted">' + (g.els.length ? 'Tutti gli elementi sono ancora "da completare": appariranno qui quando li completi.' : 'Il tuo Panariel è ancora vuoto: aggiungi il primo elemento con il +.') + '</p>'; return; }
   let seen = lsGet('appSeen', []);
+  g.remaining = g.remaining.filter((e) => !e.todo);
   if (!g.remaining.length) {
-    let rem = g.els.filter((e) => !seen.includes(e.id));
-    if (!rem.length) { seen = []; rem = g.els.slice(); }
+    let rem = pool.filter((e) => !seen.includes(e.id));
+    if (!rem.length) { seen = []; rem = pool.slice(); }
     g.remaining = shuffle(rem);
   }
   const el = g.remaining.pop(); seen.push(el.id); lsSet('appSeen', seen);
@@ -1736,7 +1751,32 @@ async function uploadImageFile(file) {
 }
 
 let prevTok = 0, prevTimer = null;
-const svSrc = (v) => { const m = String(v || '').match(/src\s*=\s*["']([^"']+)["']/i); return (m ? m[1] : String(v || '')).trim(); };
+const SV_MSG = {
+  short: 'Questo è un link corto di Google Maps: da qui non riesco ad aprirlo. Aprilo nel browser e incolla il link lungo dalla barra degli indirizzi (https://www.google.com/maps/…), oppure usa Condividi > Incorpora una mappa e incolla il codice.',
+  nopano: 'In questo link non trovo i dati di Street View. Apri la vista panoramica e copia il link (o il codice da Incorpora una mappa) da lì.',
+  other: 'Non sembra un link o un codice di Street View.'
+};
+/* accetta: codice <iframe>, src di embed, link lungo di Google Maps in Street View. Restituisce { url } oppure { err } */
+function svDerive(v) {
+  let u = String(v || '').trim(); if (!u) return { url: '' };
+  const m = u.match(/src\s*=\s*["']([^"']+)["']/i); if (m) u = m[1].trim();
+  u = u.replace(/&amp;/g, '&');
+  if (/^https:\/\/www\.google\.com\/maps\/embed/i.test(u)) return { url: u };
+  if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) return { err: 'short' };
+  if (!/^https?:\/\/(www\.)?(google\.[a-z.]+|maps\.google\.[a-z.]+)\/maps/i.test(u)) return { err: 'other' };
+  let d = u; try { d = decodeURIComponent(u); } catch (e) { /* resta com'è */ }
+  let lat, lng, h = 0, tilt = 90, pano;
+  const at = d.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),[\d.]+a,[\d.]+y,(-?[\d.]+)h(?:,(-?[\d.]+)t)?/);
+  if (at) { lat = at[1]; lng = at[2]; h = at[3]; if (at[4] != null) tilt = at[4]; }
+  const vp = d.match(/[?&]viewpoint=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (vp) { lat = vp[1]; lng = vp[2]; const hd = d.match(/[?&]heading=(-?[\d.]+)/), pt = d.match(/[?&]pitch=(-?[\d.]+)/); if (hd) h = hd[1]; if (pt) tilt = String(+pt[1] + 90); }
+  const pm = d.match(/[?&]pano=([\w-]{20,60})/) || d.match(/!1s([\w-]{20,60})!2e\d/);
+  pano = pm && pm[1];
+  if (!pano || lat == null || lng == null) return { err: 'nopano' };
+  const f = (n) => String(+(+n).toFixed(6));
+  return { url: 'https://www.google.com/maps/embed?pb=!3m2!1sit!2sit!4v' + Date.now() + '!5m2!1sit!2sit!6m8!1m7!1s' + pano + '!2m2!1d' + lat + '!2d' + lng + '!3f' + f(h) + '!4f' + f(tilt - 90) + '!5f0.7820865974627469' };
+}
+const svSrc = (v) => svDerive(v).url || '';
 function elPreviewSoon() { clearTimeout(prevTimer); prevTimer = setTimeout(elPreview, 450); }
 async function elPreview() {
   if (!$('#el-prev') || !$('#el-cat')) return;
@@ -1775,8 +1815,9 @@ async function elPreview() {
     return;
   }
   if (c === 'streetview') {
-    const u = svSrc($('#el-sv').value); if (!u) { set(''); return; }
-    if (!/^https:\/\/www\.google\.com\/maps\/embed/.test(u)) { set(warn('Non sembra un embed di Street View (deve iniziare con https://www.google.com/maps/embed).')); return; }
+    const raw = $('#el-sv').value; if (!raw.trim()) { set(''); return; }
+    const d = svDerive(raw); if (d.err) { set(warn(SV_MSG[d.err])); return; }
+    const u = d.url; if (u !== raw.trim()) $('#el-sv').value = u;
     set('<iframe class="pvf" src="' + esc(u) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>');
   }
 }
@@ -1807,7 +1848,7 @@ function openElement(id) {
     '<div data-g="image"><label class="f">Immagine</label><input type="file" id="el-image" accept="image/*"><p class="hint">Viene ridimensionata e compressa prima del caricamento.</p>' + (cat === 'image' && media ? '<img src="' + esc(media) + '" alt="" style="max-width:120px;margin-top:8px;border-radius:10px">' : '') + '</div>' +
     '<div data-g="playlist"><label class="f">Link o ID playlist Spotify</label><input type="text" id="el-playlist" value="' + esc(cat === 'playlist' ? media : '') + '"></div>' +
     '<div data-g="spotify-song"><label class="f">Link o ID canzone Spotify</label><input type="text" id="el-song" value="' + esc(cat === 'spotify-song' ? media : '') + '"></div>' +
-    '<div data-g="streetview"><label class="f">Src embed di Street View</label><textarea id="el-sv" placeholder="https://www.google.com/maps/embed?pb=…">' + esc(cat === 'streetview' ? media : '') + '</textarea></div>' +
+    '<div data-g="streetview"><label class="f">Link o codice di Street View</label><textarea id="el-sv" placeholder="Incolla il codice <iframe…> oppure il link lungo di Google Maps">' + esc(cat === 'streetview' ? media : '') + '</textarea></div>' +
     '<div id="el-prev" class="elprev"></div>' +
     '<label class="f">Nome database (solo per te)</label><input type="text" id="el-name" value="' + esc(el ? el.content_name || '' : '') + '">' +
     '<label class="swrow"><span>Elemento Smorfia</span><input type="checkbox" class="sw" id="el-smo"' + (el && el.smorfia_number ? ' checked' : '') + '></label>' +
@@ -1832,7 +1873,7 @@ async function saveElement(id) {
     if (cat === 'video') media = toYoutubeEmbed($('#el-video').value);
     else if (cat === 'playlist') media = extractSpotifyId($('#el-playlist').value);
     else if (cat === 'spotify-song') media = extractSpotifyId($('#el-song').value);
-    else if (cat === 'streetview') media = svSrc($('#el-sv').value);
+    else if (cat === 'streetview') { const d = svDerive($('#el-sv').value); if (d.err) throw new Error(SV_MSG[d.err]); media = d.url; }
     else if (cat === 'image') {
       const f = $('#el-image').files[0];
       if (f) { toast('Carico l\'immagine…'); media = await uploadImageFile(f); }

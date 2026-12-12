@@ -69,7 +69,12 @@
       const { data: th } = await sb.from('site_settings').select('value').eq('user_id', OWNER_ID).eq('key', 'theme').maybeSingle();
       if (th && th.value) applyTheme(th.value);
     } catch (e) { /* tabella assente: aspetto di default */ }
-    const { data: rows, error } = await sb.from('elements').select('id, type, content').eq('user_id', OWNER_ID);
+    // Gli elementi "da completare" (todo) non si mostrano sul sito finché non sono completati.
+    let { data: rows, error } = await sb.from('elements').select('id, type, content').eq('user_id', OWNER_ID).eq('todo', false);
+    if (error) {
+      // colonna "todo" non ancora presente: carico tutto come prima
+      ({ data: rows, error } = await sb.from('elements').select('id, type, content').eq('user_id', OWNER_ID));
+    }
     if (error) {
       console.error('Errore nel caricamento dei contenuti da Supabase:', error);
       return;
