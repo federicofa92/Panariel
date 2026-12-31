@@ -1211,11 +1211,19 @@ function acShow(inp) {
   if (!acEl) { acEl = document.createElement('div'); acEl.className = 'acm'; document.body.appendChild(acEl); }
   acInput = inp;
   acEl.innerHTML = opts.map((v) => '<button type="button" class="aci" data-v="' + esc(v) + '">' + esc(v) + '</button>').join('');
-  const rc = inp.getBoundingClientRect();
+  const rc = inp.getBoundingClientRect(), vv = window.visualViewport;
+  const vTop = vv ? vv.offsetTop : 0, vBot = vv ? vv.offsetTop + vv.height : window.innerHeight;   // area visibile, tastiera esclusa
   acEl.style.left = rc.left + 'px'; acEl.style.width = rc.width + 'px';
-  const below = window.innerHeight - rc.bottom;
-  if (below < 230 && rc.top > below) { acEl.style.top = 'auto'; acEl.style.bottom = (window.innerHeight - rc.top + 4) + 'px'; } else { acEl.style.bottom = 'auto'; acEl.style.top = (rc.bottom + 4) + 'px'; }
+  acEl.style.maxHeight = ''; acEl.style.overflowY = 'hidden'; acEl.style.bottom = 'auto';
+  const want = acEl.offsetHeight, below = vBot - rc.bottom - 10, above = rc.top - vTop - 10;
+  const useBelow = below >= want || below >= above, room = Math.max(60, useBelow ? below : above), h = Math.min(want, room);
+  if (want > room) { acEl.style.maxHeight = room + 'px'; acEl.style.overflowY = 'auto'; }
+  acEl.style.top = (useBelow ? rc.bottom + 4 : rc.top - h - 4) + 'px';
 }
+/* niente suggerimenti nativi del browser (cronologia di Chrome) sopra quelli dell'app */
+function noAutofill(n) { if (n.tagName === 'INPUT' && /^(text|search|number|date|tel|url|)$/.test(n.type || '') && !n.hasAttribute('autocomplete') && !n.closest('#login')) n.setAttribute('autocomplete', 'off'); else if (n.tagName === 'TEXTAREA' && !n.hasAttribute('autocomplete')) n.setAttribute('autocomplete', 'off'); }
+document.querySelectorAll('input, textarea').forEach(noAutofill);
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; noAutofill(n); if (n.querySelectorAll) n.querySelectorAll('input, textarea').forEach(noAutofill); }))).observe(document.body, { childList: true, subtree: true });
 /* tastiera: si chiude a fine inserimento e il campo resta visibile mentre si digita */
 function hideKb() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur(); }
 const touchUi = () => matchMedia('(pointer: coarse)').matches;
@@ -1230,7 +1238,7 @@ const showField = (t, ms) => { if (touchUi() && t && /^(INPUT|TEXTAREA)$/.test(t
   vv.addEventListener('resize', fit);
 })();
 document.addEventListener('focusin', (e) => {
-  const t = e.target; showField(t, 350);
+  const t = e.target; showField(t, 350); if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') noAutofill(t);
   if (t.tagName === 'INPUT' && t.hasAttribute('list')) { t.dataset.ac = t.getAttribute('list'); t.removeAttribute('list'); }
   if (t.dataset && t.dataset.ac) acShow(t); else acClose();
 });
@@ -1241,8 +1249,10 @@ document.addEventListener('pointerdown', (e) => {
   if (acEl && !(e.target.closest && e.target.closest('.acm')) && e.target !== acInput) acClose();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') acClose(); });
-window.addEventListener('scroll', () => acClose(), true);
-window.addEventListener('resize', acClose);
+const acAgain = () => { if (acInput && document.activeElement === acInput) acShow(acInput); else acClose(); };
+window.addEventListener('scroll', (e) => { if (acEl && e.target instanceof Node && acEl.contains(e.target)) return; acAgain(); }, true);
+window.addEventListener('resize', acAgain);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', acAgain);
 
 /* ---------- Da completare (voci senza label) ---------- */
 const todoElN = () => (state.gen.els || []).filter((e) => e.todo).length;
